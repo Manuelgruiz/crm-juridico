@@ -203,3 +203,34 @@ export type LegalArticle = {
   boe_id: string;
   url: string;
 };
+
+export type AgentActionStatus = "proposed" | "executed" | "rejected";
+
+export type AgentAction = {
+  id: string;
+  tool: string;
+  arguments: Record<string, unknown>;
+  status: AgentActionStatus;
+  summary: string;
+  matter_id: string | null;
+  proposal_id: string | null;
+  result: unknown;
+  created_at: string;
+};
+
+export type AgentTraceStep = { tool: string; arguments: Record<string, unknown>; ok: boolean };
+
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+/** What each agent tool looked at, as shown after "Consultó:" in the trace. */
+export const agentToolLabels: Record<string, string> = {
+  search_clients: "clientes",
+  search_matters: "expedientes",
+  get_matter: "ficha del expediente",
+  list_deadlines: "plazos",
+  calculate_deadline: "calendario procesal",
+  get_legal_article: "BOE",
+  create_deadline: "nuevo plazo (propuesta)",
+  mark_deadline_done: "plazo hecho (propuesta)",
+  update_matter_status: "estado del expediente (propuesta)",
+};

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AgentChat } from "@/components/AgentChat";
 import { RelatedDeadlines } from "@/components/RelatedDeadlines";
 import { RelatedDocuments } from "@/components/RelatedDocuments";
 import { BackLink, Card, ListSkeleton, Notice, StatusBadge } from "@/components/ui";
@@ -102,6 +103,17 @@ async function MatterDetail({ params, searchParams }: { params: Params; searchPa
         <RelatedDeadlines matterId={matter.id} />
         <RelatedDocuments scope={{ matter_id: matter.id }} />
       </div>
+      <Card>
+        <p className="font-label text-xs tracking-[0.24em] text-forest uppercase">Asistente IA</p>
+        <h2 className="mb-4 font-display text-xl font-semibold">Pregunta sobre este expediente</h2>
+        <AgentChat
+          matterId={matter.id}
+          suggestions={[
+            "Resúmeme el estado de este expediente y sus plazos.",
+            "Me han notificado hoy un requerimiento con 5 días hábiles para aportar documentación. Calcula el vencimiento y déjame preparado el plazo.",
+          ]}
+        />
+      </Card>
     </>
   );
 }

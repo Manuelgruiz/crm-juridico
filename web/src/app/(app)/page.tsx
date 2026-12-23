@@ -12,34 +12,25 @@ const sections: { title: string; text: string; href?: string }[] = [
   { title: "Clientes", text: "Crea, edita y busca fichas de personas y empresas.", href: "/clientes" },
   { title: "Expedientes", text: "Cada asunto vinculado a su cliente, con su estado.", href: "/expedientes" },
   { title: "Documentos", text: "Sube archivos a su expediente y vuelve a abrirlos.", href: "/documentos" },
-  { title: "Asistente IA", text: "Lee notificaciones y propone plazos calculados." },
+  { title: "Asistente IA", text: "Pregunta por plazos y expedientes; propone y tú confirmas.", href: "/asistente" },
 ];
 
-/** The API verifies the forwarded Supabase token on its own; this shows its verdict. */
+/** Stays silent when everything works; only tells the lawyer when the data cannot be loaded. */
 async function ApiStatus() {
-  let me: Me | null = null;
-  let failure = "";
   try {
-    me = await apiFetch<Me>("/api/me");
+    await apiFetch<Me>("/api/me");
+    return null;
   } catch (error) {
-    failure =
-      error instanceof ApiError
-        ? `La API rechazó la sesión (${error.status}: ${error.message}).`
-        : "La API no responde.";
-  }
-
-  if (!me) {
+    const text =
+      error instanceof ApiError && error.status === 401
+        ? "Tu sesión ha caducado. Vuelve a entrar."
+        : "No podemos cargar los datos del despacho ahora mismo. Inténtalo de nuevo en unos minutos.";
     return (
       <StatusPill tone="warn" role="alert">
-        {failure}
+        {text}
       </StatusPill>
     );
   }
-  return (
-    <StatusPill tone="ok">
-      API conectada · sesión verificada para <strong>{me.email ?? "tu usuario"}</strong>
-    </StatusPill>
-  );
 }
 
 function StatusPill({
@@ -86,7 +77,7 @@ export default function HomePage() {
         <h1 className="mt-3 max-w-2xl font-display text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
           Hola. Todo tu trabajo, <span className="accent-underline">en un solo sitio.</span>
         </h1>
-        <Suspense fallback={<StatusPill tone="wait">Comprobando la sesión con la API…</StatusPill>}>
+        <Suspense fallback={null}>
           <ApiStatus />
         </Suspense>
       </section>

@@ -16,7 +16,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
 /** Plain list; also the Suspense fallback while the current path is not known yet. */
 export function NavList({ items, pathname }: { items: NavItem[]; pathname: string }) {
   return (
-    <ul className="flex items-center gap-6 overflow-x-auto whitespace-nowrap">
+    <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 whitespace-nowrap">
       {items.map((item) => {
         if (!item.ready) {
           return (

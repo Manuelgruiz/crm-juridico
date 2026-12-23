@@ -11,7 +11,7 @@ const nav: NavItem[] = [
   { href: "/expedientes", label: "Expedientes", ready: true },
   { href: "/documentos", label: "Documentos", ready: true },
   { href: "/plazos", label: "Plazos", ready: true },
-  { href: "/asistente", label: "Asistente IA", ready: false },
+  { href: "/asistente", label: "Asistente IA", ready: true },
 ];
 
 async function UserEmail() {
@@ -29,7 +29,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/" aria-label="Despacho Virtual, inicio">
             <Logo />
           </Link>
-          <nav aria-label="Principal" className="order-last w-full md:order-none md:w-auto">
+          <nav aria-label="Principal" className="order-last w-full xl:order-none xl:w-auto">
             <Suspense fallback={<NavList items={nav} pathname="" />}>
               <NavLinks items={nav} />
             </Suspense>

@@ -46,6 +46,9 @@ const knownErrors: Record<string, string> = {
   "AI provider is not configured": "La lectura con IA no está configurada en este entorno.",
   "Unsupported file type for reading": "La IA solo puede leer documentos PDF o de texto.",
   "Unknown law": "No reconocemos esa ley.",
+  "AI assistant failed": "El asistente no pudo responder. Inténtalo de nuevo.",
+  "Action already decided": "Esa propuesta ya estaba confirmada o descartada.",
+  "Action not found": "No se encontró la propuesta.",
   "Article not found": "No encontramos ese artículo en la ley.",
   "Official source unavailable": "El BOE no responde ahora mismo. Prueba más tarde o ábrelo en el BOE.",
   "File has not been uploaded": "El archivo no llegó a subirse. Vuelve a intentarlo.",
@@ -58,5 +61,6 @@ export function describeApiError(error: unknown): string {
   if (knownErrors[error.message]) return knownErrors[error.message];
   if (error.status === 401) return "Tu sesión ha caducado. Vuelve a entrar.";
   if (error.status === 422) return "Revisa los datos del formulario.";
+  if (error.status === 503) return "La IA no está configurada en este entorno.";
   return `No se pudo completar la operación (error ${error.status}).`;
 }
