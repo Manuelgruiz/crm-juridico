@@ -27,7 +27,7 @@ async function NewMatterForm({ searchParams }: { searchParams: Search }) {
 
   let clients: Client[] = [];
   try {
-    clients = await apiFetch<Client[]>("/api/clients?limit=500");
+    clients = await apiFetch<Client[]>("/api/clients?limit=200");
   } catch (error) {
     return <Notice message={describeApiError(error)} />;
   }

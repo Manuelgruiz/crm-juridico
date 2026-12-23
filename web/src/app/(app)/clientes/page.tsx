@@ -35,7 +35,7 @@ async function ClientsResults({ searchParams }: { searchParams: Search }) {
   let clients: Client[] = [];
   let failure: string | null = null;
   try {
-    clients = await apiFetch<Client[]>(`/api/clients?${new URLSearchParams({ q, limit: "100" })}`);
+    clients = await apiFetch<Client[]>(`/api/clients?${new URLSearchParams({ q, limit: "200" })}`);
   } catch (error) {
     failure = describeApiError(error);
   }
