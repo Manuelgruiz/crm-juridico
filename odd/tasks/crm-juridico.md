@@ -21,14 +21,14 @@ Supabase (Postgres + RLS, Auth, Storage). Constraints: 100 % free tier, one week
 
 | ID | Day | Specs | Task | Route | Commit |
 |----|-----|-------|------|-------|--------|
-| T1 | D1 | S1, S7, S8 | Monorepo skeleton: FastAPI with Supabase JWT auth + tests, schema with RLS, PLAN.md | inline | — |
-| T2 | D1 | S1, S5 | Next.js UI skeleton with Supabase login; deploy web + api on Vercel (free) | inline | — |
-| T3 | D2 | S2, S3 | Clients and matters: API + UI, search | inline | — |
+| T1 | D1 | S1, S7, S8 | Monorepo skeleton: FastAPI with Supabase JWT auth + tests, schema with RLS, PLAN.md | inline | d8727bf |
+| T2 | D1 | S1 | Next.js UI skeleton with Supabase login (handed over to the web/ session, see L7) | other session | — |
+| T3 | D2 | S2, S3 | Clients and matters: REST API with search, RLS-enforced DB access, tests | inline | — |
 | T4 | D3 | S4, S5 | Documents (direct signed upload to Storage, list, open) + seed data + demo user | inline | — |
 | T5 | D4 | S8 | Deterministic procedural-deadline calculator (tested) + AI document reading (structured extraction) | inline | — |
 | T6 | D5 | S8 | Agent: tools over the service layer, human confirmation for writes, action log | inline | — |
 | T7 | D6 | S5, S6, S10 | UX polish, smoke E2E, keep-alive cron, README | inline | — |
-| T8 | D7 | S5 | Buffer, demo video, delivery | user | — |
+| T8 | D7 | S5 | Deploy web + api on Vercel (free), keep-alive, demo video, delivery | user | — |
 
 ## Log
 
@@ -36,4 +36,7 @@ Supabase (Postgres + RLS, Auth, Storage). Constraints: 100 % free tier, one week
 - L2 (user): "algo que me molaria es montar la ia agentica y tener un back con fastapi algo que de verdad de valor como lo ves"
 - L3 (user): "claro la idea es hacerlo todo gratuito y tengo unaa semana en total no un mes"
 - L4 (decision): FastAPI deployed on Vercel (free, Python functions, no sleeping) instead of Render/Railway. LLM: Gemini API free tier. No vector DB: matter documents fit in Gemini's long context. MCP, invoicing, portal and agenda sync are out of scope.
+- L5 (evidence, T1): `uv run pytest` 8 passed (JWT ES256 via JWKS: missing, valid, wrong signature, expired, wrong audience, wrong issuer, malformed). `supabase/tests/run.sh` on local Postgres 14 prints `RLS OK` (cross-firm read/insert/update blocked, cross-firm FK rejected, storage folder isolation, append-only agent log). Docker daemon was not running; Homebrew Postgres used. Writing `.env.example` was blocked by the safety policy; env vars are documented in PLAN.md instead.
+- L6 (user): "aun no vamos a hacer el despliegue ahora mismo por ahora todo local"
+- L7 (decision, user): another session ("Diseño web del CRM inspirado en Derecho Virtual") was writing web/ concurrently. User chose: that session owns web/; this session owns api/ and supabase/ (and odd/). T2 handed over; T3–T6 here are backend-only and expose a REST contract for web/. The other session was messaged the contract (Bearer Supabase JWT, /api/health, /api/me, upcoming /api/clients, /api/matters, /api/documents, /api/deadlines, /api/agent).
 - L5 (user): "recuerda la pagina web del crm quiero que este inspirada que les resulte familiar https://derechovirtual.org/" -> S11 added; applies to T2 (web skeleton) and T7 (polish). Visual identity extraction pending.

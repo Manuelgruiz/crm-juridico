@@ -1,0 +1,95 @@
+from datetime import date, datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, StringConstraints
+
+NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+Optional = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+
+ClientKind = Literal["person", "company"]
+MatterArea = Literal["civil", "laboral", "penal", "familia", "mercantil", "administrativo", "extranjeria", "otro"]
+MatterStatus = Literal["open", "on_hold", "closed"]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# Clients ---------------------------------------------------------------------
+
+
+class ClientCreate(Strict):
+    full_name: NonBlank
+    kind: ClientKind = "person"
+    tax_id: Optional = None
+    email: Optional = None
+    phone: Optional = None
+    address: Optional = None
+    notes: str = ""
+
+
+class ClientUpdate(Strict):
+    full_name: NonBlank | None = None
+    kind: ClientKind | None = None
+    tax_id: Optional = None
+    email: Optional = None
+    phone: Optional = None
+    address: Optional = None
+    notes: str | None = None
+
+
+class Client(BaseModel):
+    id: str
+    kind: ClientKind
+    full_name: str
+    tax_id: str | None
+    email: str | None
+    phone: str | None
+    address: str | None
+    notes: str
+    created_at: datetime
+    updated_at: datetime
+
+
+# Matters ---------------------------------------------------------------------
+
+
+class MatterCreate(Strict):
+    client_id: str
+    title: NonBlank
+    area: MatterArea = "civil"
+    court: Optional = None
+    case_number: Optional = None
+    opposing_party: Optional = None
+    description: str = ""
+
+
+class MatterUpdate(Strict):
+    title: NonBlank | None = None
+    area: MatterArea | None = None
+    status: MatterStatus | None = None
+    court: Optional = None
+    case_number: Optional = None
+    opposing_party: Optional = None
+    description: str | None = None
+
+
+class Matter(BaseModel):
+    id: str
+    client_id: str
+    client_name: str
+    reference: str
+    title: str
+    area: MatterArea
+    status: MatterStatus
+    court: str | None
+    case_number: str | None
+    opposing_party: str | None
+    description: str
+    opened_on: date
+    updated_at: datetime
+
+
+class ClientDetail(BaseModel):
+    client: Client
+    matters: list[Matter]

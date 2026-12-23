@@ -10,6 +10,8 @@ class Settings(BaseSettings):
 
     supabase_url: str = ""
     supabase_anon_key: str = ""
+    # Direct Postgres connection (local Supabase: postgresql://postgres:postgres@127.0.0.1:54322/postgres).
+    database_url: str = ""
     jwt_audience: str = "authenticated"
     gemini_api_key: str = ""
     cors_origins: list[str] = ["http://localhost:3000"]

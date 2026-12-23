@@ -1,13 +1,24 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.auth import CurrentUser, get_current_user
 from app.config import get_settings
+from app.errors import DomainError
+from app.routers import crm
 
 app = FastAPI(title="CRM jurídico API", version="0.1.0")
+
+
+@app.exception_handler(DomainError)
+def domain_error(_: Request, error: DomainError) -> JSONResponse:
+    return JSONResponse(status_code=error.status_code, content={"detail": error.detail})
+
+
+app.include_router(crm.router)
 
 app.add_middleware(
     CORSMiddleware,
