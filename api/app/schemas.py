@@ -117,3 +117,39 @@ class DeadlineCalculation(BaseModel):
     grace_until: date
     skipped: list[SkippedDay]
     rules_applied: list[str]
+
+
+DeadlineKind = Literal["procedural", "task", "hearing"]
+DeadlineStatus = Literal["pending", "done"]
+
+
+class DeadlineCreate(Strict):
+    matter_id: str
+    title: NonBlank
+    kind: DeadlineKind = "procedural"
+    due_on: date
+    notified_on: date | None = None
+    business_days: int | None = Field(default=None, gt=0, le=3650)
+    source_document_id: str | None = None
+
+
+class DeadlineUpdate(Strict):
+    title: NonBlank | None = None
+    due_on: date | None = None
+    status: DeadlineStatus | None = None
+
+
+class Deadline(BaseModel):
+    id: str
+    matter_id: str
+    matter_reference: str
+    matter_title: str
+    client_name: str
+    kind: DeadlineKind
+    title: str
+    due_on: date
+    notified_on: date | None
+    business_days: int | None
+    source_document_id: str | None
+    status: DeadlineStatus
+    created_at: datetime
