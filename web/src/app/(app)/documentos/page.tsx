@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { DocumentList } from "@/components/DocumentList";
 import { SearchBar } from "@/components/SearchBar";
@@ -60,9 +61,9 @@ async function DocumentsContent({ searchParams }: { searchParams: Search }) {
         {scopedTo && (
           <p className="text-sm text-ink-600">
             Mostrando documentos de <strong className="text-ink-900">{scopedTo}</strong> ·{" "}
-            <a href="/documentos" className="font-semibold text-gold-link hover:underline">
+            <Link href="/documentos" className="font-semibold text-gold-link hover:underline">
               ver todos
-            </a>
+            </Link>
           </p>
         )}
         {documents.length === 0 ? (

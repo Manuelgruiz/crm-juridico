@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { allowedDocumentTypes, formatBytes, formatDate, type DocumentRecord } from "@/lib/types";
 
 /** Documents with a link that opens each one through a short-lived signed URL. */
@@ -13,7 +14,11 @@ export function DocumentList({
       {documents.map((d) => (
         <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="min-w-0">
-            <p className="truncate font-semibold text-ink-900">{d.name}</p>
+            <p className="truncate font-semibold">
+              <Link href={`/documentos/${d.id}`} className="text-ink-900 hover:text-gold-link hover:underline">
+                {d.name}
+              </Link>
+            </p>
             <p className="text-sm text-ink-600">
               <span className="font-label tracking-wider text-ink-500">
                 {allowedDocumentTypes[d.mime_type] ?? "Archivo"}

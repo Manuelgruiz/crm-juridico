@@ -164,3 +164,26 @@ export function formatLongDate(isoDate: string): string {
 export function daysUntil(isoDate: string, today: string): number {
   return Math.round((Date.parse(`${isoDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
 }
+
+export type AiReading = {
+  document_type: string;
+  summary: string;
+  parties: string[];
+  key_dates: { date: string; description: string }[];
+  deadline: { title: string; notified_on: string; amount: number; unit: DeadlineUnit } | null;
+};
+
+export type ProposedDeadline = {
+  matter_id: string;
+  title: string;
+  kind: DeadlineKind;
+  due_on: string;
+  grace_until: string | null;
+  notified_on: string | null;
+  business_days: number | null;
+  source_document_id: string;
+  rules_applied: string[];
+};
+
+/** Only PDF and plain text can be read by the AI. */
+export const readableDocumentTypes = ["application/pdf", "text/plain"];

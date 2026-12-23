@@ -42,6 +42,9 @@ const knownErrors: Record<string, string> = {
   "A client with this tax ID already exists": "Ya existe un cliente con ese NIF/CIF.",
   "Document not found": "No se encontró el documento.",
   "Deadline not found": "No se encontró el plazo.",
+  "AI reading failed": "La IA no pudo leer el documento. Inténtalo de nuevo.",
+  "AI provider is not configured": "La lectura con IA no está configurada en este entorno.",
+  "Unsupported file type for reading": "La IA solo puede leer documentos PDF o de texto.",
   "File has not been uploaded": "El archivo no llegó a subirse. Vuelve a intentarlo.",
   "Invalid storage path": "La subida no es válida. Vuelve a intentarlo.",
 };
