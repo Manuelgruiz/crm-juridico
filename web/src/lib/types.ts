@@ -108,3 +108,59 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
+
+export type DeadlineKind = "procedural" | "task" | "hearing";
+export type DeadlineStatus = "pending" | "done";
+
+export type Deadline = {
+  id: string;
+  matter_id: string;
+  matter_reference: string;
+  matter_title: string;
+  client_name: string;
+  kind: DeadlineKind;
+  title: string;
+  due_on: string;
+  notified_on: string | null;
+  business_days: number | null;
+  source_document_id: string | null;
+  status: DeadlineStatus;
+  created_at: string;
+};
+
+export type DeadlineUnit = "business_days" | "months" | "years";
+
+export type DeadlineCalculation = {
+  due_on: string;
+  grace_until: string | null;
+  skipped: { date: string; reason: string }[];
+  rules_applied: string[];
+};
+
+export const deadlineKindLabels: Record<DeadlineKind, string> = {
+  procedural: "Plazo procesal",
+  task: "Tarea",
+  hearing: "Vista o señalamiento",
+};
+
+export const deadlineUnitLabels: Record<DeadlineUnit, string> = {
+  business_days: "días hábiles",
+  months: "meses",
+  years: "años",
+};
+
+/** Long Spanish date for a YYYY-MM-DD value, e.g. "lunes, 8 de febrero de 2027". */
+export function formatLongDate(isoDate: string): string {
+  return new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Madrid",
+  });
+}
+
+/** Whole days from `today` to `isoDate` (both YYYY-MM-DD); negative when overdue. */
+export function daysUntil(isoDate: string, today: string): number {
+  return Math.round((Date.parse(`${isoDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+}

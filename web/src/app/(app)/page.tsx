@@ -1,6 +1,10 @@
+import { io } from "next/cache";
 import Link from "next/link";
+import { DeadlineList, madridToday } from "@/components/DeadlineList";
+import { ListSkeleton } from "@/components/ui";
 import { Suspense } from "react";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, describeApiError } from "@/lib/api";
+import type { Deadline } from "@/lib/types";
 
 type Me = { id: string; email: string | null };
 
@@ -56,6 +60,24 @@ function StatusPill({
   );
 }
 
+/** Pending deadlines due in the next 30 days, overdue ones included. */
+async function UpcomingDeadlines() {
+  await io();
+  const today = madridToday();
+  const until = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10);
+
+  let deadlines: Deadline[] = [];
+  try {
+    deadlines = await apiFetch<Deadline[]>(`/api/deadlines?status=pending&until=${until}`);
+  } catch (error) {
+    return <p className="text-sm text-danger">{describeApiError(error)}</p>;
+  }
+  if (deadlines.length === 0) {
+    return <p className="text-ink-600">No tienes plazos pendientes en los próximos 30 días.</p>;
+  }
+  return <DeadlineList deadlines={deadlines} today={today} back="/" />;
+}
+
 export default function HomePage() {
   return (
     <div className="space-y-10">
@@ -66,6 +88,20 @@ export default function HomePage() {
         </h1>
         <Suspense fallback={<StatusPill tone="wait">Comprobando la sesión con la API…</StatusPill>}>
           <ApiStatus />
+        </Suspense>
+      </section>
+
+      <section aria-labelledby="vencimientos" className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+          <h2 id="vencimientos" className="font-display text-2xl font-semibold text-ink-900">
+            Próximos vencimientos
+          </h2>
+          <Link href="/plazos" className="text-sm font-semibold text-gold-link hover:underline">
+            Calcular un plazo
+          </Link>
+        </div>
+        <Suspense fallback={<ListSkeleton />}>
+          <UpcomingDeadlines />
         </Suspense>
       </section>
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { RelatedDeadlines } from "@/components/RelatedDeadlines";
 import { RelatedDocuments } from "@/components/RelatedDocuments";
 import { BackLink, Card, ListSkeleton, Notice, StatusBadge } from "@/components/ui";
 import { ApiError, apiFetch, describeApiError } from "@/lib/api";
@@ -11,7 +12,7 @@ import { MatterForm } from "../MatterForm";
 export const metadata: Metadata = { title: "Expediente" };
 
 type Params = Promise<{ id: string }>;
-type Search = Promise<{ guardado?: string }>;
+type Search = Promise<{ guardado?: string; plazo?: string }>;
 
 export default function MatterPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
@@ -26,7 +27,9 @@ export default function MatterPage({ params, searchParams }: { params: Params; s
 
 async function MatterDetail({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { id } = await params;
-  const saved = (await searchParams).guardado === "1";
+  const search = await searchParams;
+  const saved = search.guardado === "1";
+  const deadlineSaved = search.plazo === "1";
 
   let matter: Matter | null = null;
   let failure: string | null = null;
@@ -62,6 +65,11 @@ async function MatterDetail({ params, searchParams }: { params: Params; searchPa
         <h1 className="mt-1 font-display text-3xl font-semibold text-ink-900">{matter.title}</h1>
       </div>
 
+      {deadlineSaved && (
+        <p role="status" className="rounded-xl border border-forest/30 bg-forest/5 px-4 py-3 text-sm text-forest">
+          Plazo guardado en el expediente.
+        </p>
+      )}
       {saved && (
         <p role="status" className="rounded-xl border border-forest/30 bg-forest/5 px-4 py-3 text-sm text-forest">
           Cambios guardados.
@@ -90,7 +98,10 @@ async function MatterDetail({ params, searchParams }: { params: Params; searchPa
           <MatterForm key={matter.updated_at} matter={matter} cancelHref={`/clientes/${matter.client_id}`} />
         </Card>
       </div>
-      <RelatedDocuments scope={{ matter_id: matter.id }} />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <RelatedDeadlines matterId={matter.id} />
+        <RelatedDocuments scope={{ matter_id: matter.id }} />
+      </div>
     </>
   );
 }
