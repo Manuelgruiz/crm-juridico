@@ -13,7 +13,10 @@ class Settings(BaseSettings):
     # Direct Postgres connection (local Supabase: postgresql://postgres:postgres@127.0.0.1:54322/postgres).
     database_url: str = ""
     jwt_audience: str = "authenticated"
-    gemini_api_key: str = ""
+    # Any OpenAI-compatible provider. Local: LM Studio http://localhost:1234/v1 + openai/gpt-oss-20b.
+    llm_base_url: str = ""
+    llm_model: str = ""
+    llm_api_key: str = ""
     cors_origins: list[str] = ["http://localhost:3000"]
 
     @property

@@ -152,10 +152,13 @@ class SignedUrl(BaseModel):
 # Deadlines -------------------------------------------------------------------
 
 
+DeadlineUnit = Literal["business_days", "months", "years"]
+
+
 class DeadlineCalculationRequest(Strict):
     notified_on: date
     amount: int = Field(gt=0, le=3650)
-    unit: Literal["business_days", "months", "years"]
+    unit: DeadlineUnit
     region: Literal["andalucia"] | None = None
     extra_holidays: list[date] = Field(default_factory=list, max_length=100)
     august_business: bool = False

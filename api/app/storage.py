@@ -14,6 +14,7 @@ BUCKET = "documents"
 class Storage(Protocol):
     def create_upload_url(self, path: str, access_token: str) -> str: ...
     def create_download_url(self, path: str, access_token: str, expires_in: int) -> str: ...
+    def download(self, path: str, access_token: str) -> bytes: ...
 
 
 class StorageError(Exception):
@@ -42,6 +43,16 @@ class SupabaseStorage:
     def create_download_url(self, path: str, access_token: str, expires_in: int) -> str:
         data = self._post("object/sign", path, access_token, {"expiresIn": expires_in})
         return self.base + data["signedURL"]
+
+    def download(self, path: str, access_token: str) -> bytes:
+        response = httpx.get(
+            f"{self.base}/object/authenticated/{BUCKET}/{quote(path)}",
+            headers={"Authorization": f"Bearer {access_token}", "apikey": self.anon_key},
+            timeout=30,
+        )
+        if response.status_code >= 400:
+            raise StorageError(f"Storage error {response.status_code}")
+        return response.content
 
 
 def get_storage(settings: Annotated[Settings, Depends(get_settings)]) -> Storage:

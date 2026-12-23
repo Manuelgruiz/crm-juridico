@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Query, status
 
 from app.db import DbDep
+from app.llm import LLMDep
 from app.schemas import Document, DocumentRegister, SignedUrl, UploadTicket, UploadTicketRequest
-from app.services import documents
+from app.services import documents, reading
 from app.storage import StorageDep
 
 router = APIRouter(prefix="/api/documents")
@@ -37,3 +38,8 @@ def get_document(db: DbDep, document_id: str):
 @router.get("/{document_id}/url", response_model=SignedUrl)
 def open_document(db: DbDep, storage: StorageDep, document_id: str):
     return SignedUrl(url=documents.download_url(db, storage, document_id))
+
+
+@router.post("/{document_id}/read", response_model=reading.ReadingResult)
+def read_document(db: DbDep, storage: StorageDep, llm: LLMDep, document_id: str):
+    return reading.read_document(db, storage, llm, document_id)
