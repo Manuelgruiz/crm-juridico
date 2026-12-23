@@ -169,11 +169,36 @@ class SkippedDay(BaseModel):
     reason: str
 
 
+class LegalReference(BaseModel):
+    law: str
+    article: str
+    label: str
+    url: str
+
+
 class DeadlineCalculation(BaseModel):
     due_on: date
     grace_until: date
     skipped: list[SkippedDay]
     rules_applied: list[str]
+    sources: list[LegalReference]
+
+
+class LawInfo(BaseModel):
+    code: str
+    title: str
+    boe_id: str
+
+
+class LegalArticle(BaseModel):
+    law: str
+    law_title: str
+    article: str
+    title: str
+    text: str
+    in_force_since: str
+    boe_id: str
+    url: str
 
 
 DeadlineKind = Literal["procedural", "task", "hearing"]

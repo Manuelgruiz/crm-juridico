@@ -8,7 +8,8 @@ from tests.test_documents import FakeStorage, simulate_upload
 
 TRASLADO = make_pdf(
     "JUZGADO DE PRIMERA INSTANCIA Nº 12 DE SEVILLA",
-    ["Se da traslado a la parte actora para que en el plazo de DIEZ DÍAS impugne la oposición.",
+    ["Se da traslado a la parte actora para que en el plazo de DIEZ DÍAS impugne la oposición,",
+     "conforme al art. 818.2 de la LEC.",
      "Notificado mediante LexNET el 08/03/2027."],
 )
 
@@ -120,6 +121,17 @@ def test_deadline_from_a_date_not_in_the_document_is_not_proposed(setup):
     body = a.post(f"/api/documents/{document['id']}/read").json()
     assert body["reading"]["deadline"]["notified_on"] == "2027-04-01"
     assert body["proposed_deadline"] is None
+
+
+def test_reading_returns_the_official_sources_cited_in_the_document(setup):
+    a, install = setup
+    document, _ = install(GOOD_READING)
+    body = a.post(f"/api/documents/{document['id']}/read").json()
+    assert body["citations"] == [{
+        "law": "LEC", "article": "818", "label": "art. 818.2 de la LEC",
+        "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2000-323#a818",
+    }]
+    assert a.get(f"/api/documents/{document['id']}").json()["ai_reading"]["citations"][0]["article"] == "818"
 
 
 def test_reading_without_deadline_proposes_none(setup):

@@ -6,6 +6,7 @@ confirms it through POST /api/deadlines.
 """
 
 import io
+import json
 import logging
 import re
 from datetime import date
@@ -16,9 +17,10 @@ from pydantic import BaseModel, ValidationError, field_validator
 from app.db import Db
 from app.errors import DomainError
 from app.llm import LLM, LLMError
-from app.schemas import DeadlineUnit
+from app.schemas import DeadlineUnit, LegalReference
 from app.services.deadlines_calc import calculate_deadline
 from app.services.documents import get_document
+from app.services.legal_sources import find_citations
 from app.storage import Storage
 
 MAX_TEXT_CHARS = 30_000
@@ -116,6 +118,7 @@ class ProposedDeadline(BaseModel):
 class ReadingResult(BaseModel):
     reading: DocumentReading
     proposed_deadline: ProposedDeadline | None
+    citations: list[LegalReference]  # detected by code, linked to the official BOE text
 
 
 class UnreadableDocument(DomainError):
@@ -174,8 +177,11 @@ def read_document(db: Db, storage: Storage, llm: LLM, document_id: str) -> Readi
             rules_applied=calculation.rules_applied,
         )
 
+    citations = [
+        LegalReference(law=c.law, article=c.article, label=c.label, url=c.url) for c in find_citations(text)
+    ]
+    stored = {**reading.model_dump(mode="json"), "citations": [c.model_dump() for c in citations]}
     db.conn.execute(
-        "update public.documents set ai_reading = %s where id::text = %s",
-        (reading.model_dump_json(), document.id),
+        "update public.documents set ai_reading = %s where id::text = %s", (json.dumps(stored), document.id)
     )
-    return ReadingResult(reading=reading, proposed_deadline=proposed)
+    return ReadingResult(reading=reading, proposed_deadline=proposed, citations=citations)

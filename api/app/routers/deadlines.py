@@ -12,10 +12,18 @@ from app.schemas import (
     DeadlineCreate,
     DeadlineStatus,
     DeadlineUpdate,
+    LegalReference,
     SkippedDay,
 )
 from app.services import deadlines
 from app.services.deadlines_calc import calculate_deadline
+from app.services.legal_sources import BY_CODE, article_url
+
+CALCULATION_SOURCES = [
+    LegalReference(law="LEC", article=article, label=label, url=article_url(BY_CODE["LEC"], article))
+    for article, label in (("130", "art. 130 LEC: días hábiles"), ("133", "art. 133 LEC: cómputo de plazos"),
+                           ("135", "art. 135 LEC: día de gracia"))
+]
 
 router = APIRouter(prefix="/api/deadlines")
 
@@ -28,6 +36,7 @@ def calculate(body: DeadlineCalculationRequest, _: Annotated[CurrentUser, Depend
         grace_until=result.grace_until,
         skipped=[SkippedDay(date=day, reason=reason) for day, reason in result.skipped],
         rules_applied=result.rules_applied,
+        sources=CALCULATION_SOURCES,
     )
 
 
