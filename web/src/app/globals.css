@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/*
+ * Visual identity inspired by derechovirtual.org so the CRM feels familiar to its team:
+ * warm brown ink, gold accents, cream paper, serif headlines and uppercase gold calls to action.
+ */
+@theme {
+  --color-ink-950: #140b06;
+  --color-ink-900: #1f130c;
+  --color-ink-800: #2a1a10;
+  --color-ink-600: #4a3628;
+  --color-ink-500: #7a6355;
+  --color-ink-200: #e6dccc;
+
+  --color-gold-300: #ffdb4d;
+  --color-gold-400: #ffb800;
+  --color-gold-600: #e08506;
+  --color-gold-soft: #e8c36a;
+  --color-gold-muted: #c9a227;
+  --color-gold-deep: #ab831f;
+  --color-gold-link: #78643b;
+
+  --color-paper: #faf6ee;
+  --color-paper-2: #f3ecdf;
+  --color-forest: #1f4a3b;
+  --color-danger: #8c2f1b;
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-label: var(--font-oswald), "Arial Narrow", sans-serif;
+
+  --shadow-card: 0 20px 50px -30px rgb(42 26 16 / 0.35);
+  --shadow-gold: 0 6px 20px rgb(255 183 0 / 0.35);
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink-900);
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-400) 55%, var(--color-gold-600));
+  color: var(--color-ink-950);
+  box-shadow: var(--shadow-gold);
+  transition: transform 150ms ease, filter 150ms ease;
+}
+
+.btn-gold:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.surface-ink {
+  background: linear-gradient(160deg, #21130d, #170b08);
+}
+
+/* Gold underlined word in headlines, as on the Derecho Virtual home page. */
+.accent-underline {
+  color: var(--color-gold-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--color-gold-muted);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold-deep);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
