@@ -227,3 +227,26 @@ def test_empty_conversation_is_rejected(agent):
     app.dependency_overrides[get_llm] = lambda: llm
     assert a.post("/api/agent/chat", json={"messages": []}).status_code == 422
     assert llm.requests == []
+
+
+def test_deadline_window_is_computed_by_code(agent):
+    from datetime import date, timedelta
+
+    a, _, matter, run = agent
+    today = date.today()
+    for title, offset in (("Dentro", 9), ("Límite", 10), ("Fuera", 11)):
+        a.post("/api/deadlines", json={"matter_id": matter["id"], "title": title,
+                                       "due_on": (today + timedelta(days=offset)).isoformat()})
+    _, llm = run(use(call("list_deadlines", within_days=10)), say("ok"))
+    result = json.loads(llm.tool_results()[0]["content"])
+    assert [d["title"] for d in result["items"]] == ["Dentro", "Límite"]
+    assert result["total"] == 2
+    assert result["desde"] == today.isoformat()
+    assert result["hasta_incluido"] == (today + timedelta(days=10)).isoformat()
+
+
+def test_prompt_states_tool_results_are_authoritative(agent):
+    _, _, _, run = agent
+    _, llm = run(say("ok"))
+    assert "fuente de verdad" in llm.requests[0][0]["content"]
+    assert "No muestres identificadores internos" in llm.requests[0][0]["content"]

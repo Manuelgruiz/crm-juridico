@@ -16,6 +16,7 @@ from urllib.parse import quote
 import httpx
 import psycopg
 
+from app.services.deadlines_calc import Calendar
 from app.services.documents import safe_file_name
 
 DEMO_EMAIL = "demo@example.invalid"
@@ -25,7 +26,11 @@ DEMO_USER = "d0d0d0d0-0000-4000-8000-000000000001"
 
 
 def d(days: int) -> str:
-    return (date.today() + timedelta(days=days)).strftime("%d/%m/%Y")
+    """A date relative to today, moved to a business day (same rule as supabase/seed.sql)."""
+    day, step = date.today() + timedelta(days=days), timedelta(days=1 if days >= 0 else -1)
+    while Calendar().reason_not_business(day):
+        day += step
+    return day.strftime("%d/%m/%Y")
 
 
 def make_pdf(title: str, lines: list[str]) -> bytes:

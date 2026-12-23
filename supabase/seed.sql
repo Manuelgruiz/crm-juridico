@@ -1,6 +1,19 @@
 -- Demo data. Every person, company and case here is fictitious.
 -- Demo login: demo@example.invalid / ***REMOVED***
--- Dates are relative to the day the seed runs so the demo always shows upcoming deadlines.
+-- Dates are relative to the day the seed runs so the demo always shows upcoming deadlines,
+-- and are moved to business days (no weekends, fixed national holidays, 24/31 Dec or August).
+-- Movable feasts (Easter) are not handled here: avoid seeding during Holy Week.
+
+create function pg_temp.business_day(d date) returns date language plpgsql as $$
+begin
+  while extract(isodow from d) >= 6
+     or to_char(d, 'MM-DD') in ('01-01','01-06','05-01','08-15','10-12','11-01','12-06','12-08','12-25',
+                                '12-24','12-31')
+     or extract(month from d) = 8 loop
+    d := d + 1;
+  end loop;
+  return d;
+end $$;
 
 do $$
 declare
@@ -47,11 +60,11 @@ begin
     ('a0000000-0000-4000-8000-000000000008', firm, 'c0000000-0000-4000-8000-000000000007', yr || '/0008', 'Defensa por delito leve de hurto', 'penal', 'open', 'Juzgado de Instrucción nº 5 de Sevilla', 'DL 77/' || yr, null, 'Juicio por delito leve. La clienta niega los hechos; hay grabación de cámaras.', current_date - 8);
 
   insert into public.deadlines (firm_id, client_id, matter_id, kind, title, due_on, notified_on, business_days, status, created_by) values
-    (firm, 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'hearing', 'Acto de conciliación y juicio', current_date + 9, null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'task', 'Preparar prueba documental (nóminas y evaluaciones)', current_date + 4, null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'procedural', 'Contestar a la oposición al monitorio', current_date + 6, current_date - 8, 10, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'task', 'Firmar convenio regulador con ambos cónyuges', current_date + 2, null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000006', 'task', 'Pedir certificado de antecedentes penales', current_date + 12, null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000007', 'a0000000-0000-4000-8000-000000000008', 'hearing', 'Juicio por delito leve', current_date + 15, null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005', 'task', 'Solicitar certificado de últimas voluntades', current_date - 3, null, null, 'done', demo_user);
+    (firm, 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'hearing', 'Acto de conciliación y juicio', pg_temp.business_day(current_date + 9), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'task', 'Preparar prueba documental (nóminas y evaluaciones)', pg_temp.business_day(current_date + 4), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'procedural', 'Contestar a la oposición al monitorio', pg_temp.business_day(current_date + 6), current_date - 8, 10, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'task', 'Firmar convenio regulador con ambos cónyuges', pg_temp.business_day(current_date + 2), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000006', 'task', 'Pedir certificado de antecedentes penales', pg_temp.business_day(current_date + 12), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000007', 'a0000000-0000-4000-8000-000000000008', 'hearing', 'Juicio por delito leve', pg_temp.business_day(current_date + 15), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005', 'task', 'Solicitar certificado de últimas voluntades', pg_temp.business_day(current_date - 3), null, null, 'done', demo_user);
 end $$;

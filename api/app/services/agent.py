@@ -8,11 +8,11 @@
 """
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Callable
 
 from psycopg import errors
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.db import Db
 from app.errors import Conflict, DomainError, NotFound
@@ -66,8 +66,15 @@ class MatterArgs(Args):
 
 class ListDeadlinesArgs(Args):
     matter_id: str | None = None
+    within_days: int | None = Field(default=None, ge=0, le=365, description="Vencen en los próximos N días")
     until: date | None = None
     status: DeadlineStatus | None = "pending"
+
+    def last_day(self) -> date | None:
+        # The window is computed here, never by the model.
+        if self.within_days is not None:
+            return date.today() + timedelta(days=self.within_days)
+        return self.until
 
 
 class LegalArticleArgs(Args):
@@ -105,7 +112,10 @@ TOOL_DOCS: dict[str, tuple[type[Args], str]] = {
     "search_clients": (SearchArgs, "Busca clientes por nombre, NIF, email o teléfono."),
     "search_matters": (SearchMattersArgs, "Busca expedientes por título, cliente, referencia o nº de autos."),
     "get_matter": (MatterArgs, "Ficha de un expediente con sus plazos pendientes y sus documentos (con resumen IA)."),
-    "list_deadlines": (ListDeadlinesArgs, "Lista plazos, tareas y señalamientos, ordenados por vencimiento."),
+    "list_deadlines": (
+        ListDeadlinesArgs,
+        "Lista plazos, tareas y señalamientos ordenados por vencimiento. Para 'próximos N días' usa within_days.",
+    ),
     "calculate_deadline": (
         DeadlineCalculationRequest,
         "Calcula un plazo procesal (días hábiles, meses o años). Úsala SIEMPRE para fechas de vencimiento.",
@@ -148,6 +158,21 @@ def _get_matter(db: Db, args: MatterArgs) -> dict:
     }
 
 
+def _list_deadlines(db: Db, args: ListDeadlinesArgs) -> dict:
+    # An explicit window and total leave the model nothing to re-filter.
+    items = deadlines.list_deadlines(db, args.matter_id, args.status, args.last_day(), 50)
+    return {
+        "desde": date.today().isoformat() if args.within_days is not None else None,
+        "hasta_incluido": args.last_day().isoformat() if args.last_day() else None,
+        "total": len(items),
+        "items": [
+            d.model_dump(mode="json", include={"id", "title", "kind", "due_on", "status", "matter_reference",
+                                                "matter_title", "client_name"})
+            for d in items
+        ],
+    }
+
+
 def _calculate(args: DeadlineCalculationRequest) -> dict:
     result = calculate_deadline(**args.model_dump())
     from app.routers.deadlines import CALCULATION_SOURCES
@@ -178,10 +203,7 @@ def _run_read(db: Db, boe: BoeClient, name: str, args: Any) -> Any:
             m.model_dump(mode="json") for m in matters.search_matters(db, args.query, status=args.status, limit=20)
         ],
         "get_matter": lambda: _get_matter(db, args),
-        "list_deadlines": lambda: [
-            d.model_dump(mode="json")
-            for d in deadlines.list_deadlines(db, args.matter_id, args.status, args.until, 50)
-        ],
+        "list_deadlines": lambda: _list_deadlines(db, args),
         "calculate_deadline": lambda: _calculate(args),
         "get_legal_article": lambda: _legal_article(boe, args),
     }
@@ -282,6 +304,9 @@ Hoy es {today}.
 Reglas:
 - Responde en español, breve y claro, para un abogado.
 - Usa las herramientas para consultar datos; no inventes clientes, expedientes, fechas ni artículos.
+- El resultado de una herramienta es la fuente de verdad: muéstralo completo, sin quitar ni añadir
+  elementos ni volver a filtrar fechas por tu cuenta (si dice total = 5, muestra los 5).
+- No muestres identificadores internos (UUID) al abogado; usa referencias, títulos y nombres.
 - Nunca calcules fechas tú: usa calculate_deadline.
 - Cuando cites una ley, usa get_legal_article y da el enlace oficial del BOE.
 - Para crear o cambiar algo usa las herramientas de propuesta: NO se ejecutan hasta que el abogado las
@@ -318,7 +343,7 @@ def _run_tool(db: Db, boe: BoeClient, name: str, raw_arguments: str) -> tuple[An
                 message = f"Propuesta {proposal.id} registrada y pendiente de confirmación del abogado: {summary}."
                 return {"status": "pending_confirmation", "message": message}, proposal, True
             result = _run_read(db, boe, name, args)
-            count = len(result) if isinstance(result, list) else None
+            count = len(result) if isinstance(result, list) else result.get("total") if isinstance(result, dict) else None
             _log(db, name, args.model_dump(mode="json"), "executed", result={"count": count})
             return result, None, True
     except DomainError as error:
