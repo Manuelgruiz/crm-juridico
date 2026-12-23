@@ -45,6 +45,21 @@ Gemini API (free tier): function calling + lectura de documentos
 Variables de entorno (en Vercel, o en un `api/.env` local que nunca se commitea):
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `CORS_ORIGINS` (lista JSON).
 
+## Arranque local
+
+```bash
+npx supabase start                 # Postgres, Auth y Storage en Docker; aplica migraciones y supabase/seed.sql
+npx supabase status -o env         # URLs y claves locales de desarrollo
+cd api
+export SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<PUBLISHABLE_KEY> \
+       DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+uv run python scripts/seed_documents.py   # sube los PDFs ficticios de demo
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+Usuario demo: `demo@example.invalid` / `***REMOVED***`. `npx supabase db reset` vuelve al estado inicial
+(después, repetir `seed_documents.py`).
+
 ## Comprobaciones
 
 - `cd api && uv run pytest` — autenticación JWT.

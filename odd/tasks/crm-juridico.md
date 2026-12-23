@@ -14,6 +14,7 @@ Supabase (Postgres + RLS, Auth, Storage). Constraints: 100 % free tier, one week
 - S7 (rules, PDF): "Solo datos ficticios." / "Claves a salvo. Si usas servicios externos, utiliza tus propias claves y no las dejes en el repositorio." / "si una función depende de ello, puedes dejarla simulada e indicarlo."
 - S8 (user): "montar la ia agentica y tener un back con fastapi algo que de verdad de valor"
 - S9 (user): "la idea es hacerlo todo gratuito y tengo unaa semana en total no un mes"
+- S12 (user): "no quiero usar apis de pago ya que esto es una demo técnica" / "ya ahora mismo estaría en local pero luego evidentemente estaría en remoto"
 - S10 (PDF, guiding principle): "Preferimos pocas funciones que funcionen bien a muchas a medias."
 - S11 (user, web look): "quiero que este inspirada que les resulte familiar https://derechovirtual.org/"
 
@@ -27,7 +28,7 @@ Supabase (Postgres + RLS, Auth, Storage). Constraints: 100 % free tier, one week
 | T4 | D3 | S4, S5 | Documents (direct signed upload to Storage, list, open) + seed data + demo user | inline | — |
 | T5a | D4 | S8 | Deterministic procedural-deadline calculator (pure Python, tested) + POST /api/deadlines/calculate (rules in L10) | inline (worker unavailable, L11) | 7a6daca |
 | T5b | D4 | S8 | Deadlines/tasks/hearings CRUD on matters | inline | see git log |
-| T5c | D4 | S8 | AI document reading (structured extraction, proposes deadlines via the calculator) | inline | — |
+| T5c | D4 | S8, S12 | AI document reading (structured extraction, proposes deadlines via the calculator), provider-agnostic LLM layer | inline | — |
 | T6 | D5 | S8 | Agent: tools over the service layer, human confirmation for writes, action log | inline | — |
 | T7 | D6 | S5, S6, S10 | UX polish, smoke E2E, keep-alive cron, README | inline | — |
 | T8 | D7 | S5 | Deploy web + api on Vercel (free), keep-alive, demo video, delivery | user | — |
@@ -48,3 +49,5 @@ Supabase (Postgres + RLS, Auth, Storage). Constraints: 100 % free tier, one week
 - L12 (user): "no hace falta que hagamos el despliegue aun" (deployment stays in T8).
 - L13 (evidence, T5b): `uv run pytest -q` 44 passed: create/list deadlines ordered by due date with `until`/`matter_id`/`status` filters, mark done, unknown matter 404 with no rows written, cross-firm list/edit/link blocked, blank title and unknown kind 422.
 - L14 (user): "recuerda la pagina web del crm quiero que este inspirada que les resulte familiar https://derechovirtual.org/" -> S11 added; applies to T2 (web skeleton) and T7 (polish). Visual identity extraction pending.
+- L15 (decision, S12): one OpenAI-compatible LLM client selected by env (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`). Local: LM Studio at http://localhost:1234/v1 with `openai/gpt-oss-20b` (verified: returned a correct `calculate_deadline` tool call, finish_reason tool_calls). Remote later: Gemini free tier (OpenAI-compatible endpoint) with Groq free as fallback. Without a provider the AI features must degrade gracefully (simulated mode, stated in README). The LLM never computes dates: it extracts data and calls tools.
+- L16 (evidence, T4): `npx supabase start` (CLI 3.8, Postgres 17) applied both migrations and supabase/seed.sql; local tokens are ES256 via JWKS (accepted unchanged). `scripts/seed_documents.py` uploaded 7 fictitious PDFs after fixing non-ASCII storage keys (Storage rejects accents; script now reuses safe_file_name). Live smoke with uvicorn against local Supabase: /api/me ok, 401 without token, search 'navarro', 8 matters, pending deadlines, document search 'cedula', signed download 200 application/pdf, register before upload 409, signed upload 200, register 201 with size/type from Storage, document listed on its client. uvicorn was missing from dependencies (added).
