@@ -35,8 +35,8 @@ def _jwks_client(jwks_url: str) -> jwt.PyJWKClient:
 
 
 def get_key_resolver(settings: Annotated[Settings, Depends(get_settings)]) -> KeyResolver:
-    client = _jwks_client(settings.jwks_url)
-    return lambda token: client.get_signing_key_from_jwt(token).key
+    # Built lazily so requests without a token get a 401, never a configuration error.
+    return lambda token: _jwks_client(settings.jwks_url).get_signing_key_from_jwt(token).key
 
 
 def _unauthorized(detail: str) -> HTTPException:

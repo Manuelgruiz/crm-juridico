@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 Optional = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
@@ -93,3 +93,27 @@ class Matter(BaseModel):
 class ClientDetail(BaseModel):
     client: Client
     matters: list[Matter]
+
+
+# Deadlines -------------------------------------------------------------------
+
+
+class DeadlineCalculationRequest(Strict):
+    notified_on: date
+    amount: int = Field(gt=0, le=3650)
+    unit: Literal["business_days", "months", "years"]
+    region: Literal["andalucia"] | None = None
+    extra_holidays: list[date] = Field(default_factory=list, max_length=100)
+    august_business: bool = False
+
+
+class SkippedDay(BaseModel):
+    date: date
+    reason: str
+
+
+class DeadlineCalculation(BaseModel):
+    due_on: date
+    grace_until: date
+    skipped: list[SkippedDay]
+    rules_applied: list[str]
