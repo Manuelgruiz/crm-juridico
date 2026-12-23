@@ -135,6 +135,7 @@ export type DeadlineCalculation = {
   grace_until: string | null;
   skipped: { date: string; reason: string }[];
   rules_applied: string[];
+  sources?: Citation[];
 };
 
 export const deadlineKindLabels: Record<DeadlineKind, string> = {
@@ -171,6 +172,7 @@ export type AiReading = {
   parties: string[];
   key_dates: { date: string; description: string }[];
   deadline: { title: string; notified_on: string; amount: number; unit: DeadlineUnit } | null;
+  citations?: Citation[];
 };
 
 export type ProposedDeadline = {
@@ -187,3 +189,17 @@ export type ProposedDeadline = {
 
 /** Only PDF and plain text can be read by the AI. */
 export const readableDocumentTypes = ["application/pdf", "text/plain"];
+
+/** A reference to an article of a law, as returned by the API (BOE open data). */
+export type Citation = { law: string; article: string; label: string; url: string };
+
+export type LegalArticle = {
+  law: string;
+  law_title: string;
+  article: string;
+  title: string;
+  text: string;
+  in_force_since: string | null;
+  boe_id: string;
+  url: string;
+};

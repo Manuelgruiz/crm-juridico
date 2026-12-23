@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { LegalSources } from "@/components/LegalSources";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Card, Field, FormError, inputClass } from "@/components/ui";
 import { deadlineUnitLabels, formatLongDate, type DeadlineCalculation, type DeadlineUnit } from "@/lib/types";
@@ -156,6 +157,9 @@ function CalculationResult({
             </ul>
           </details>
         )}
+        <div className="mt-4">
+          <LegalSources citations={result.sources ?? []} title="Artículos aplicados" />
+        </div>
       </Card>
 
       <Card>

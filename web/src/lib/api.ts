@@ -45,6 +45,9 @@ const knownErrors: Record<string, string> = {
   "AI reading failed": "La IA no pudo leer el documento. Inténtalo de nuevo.",
   "AI provider is not configured": "La lectura con IA no está configurada en este entorno.",
   "Unsupported file type for reading": "La IA solo puede leer documentos PDF o de texto.",
+  "Unknown law": "No reconocemos esa ley.",
+  "Article not found": "No encontramos ese artículo en la ley.",
+  "Official source unavailable": "El BOE no responde ahora mismo. Prueba más tarde o ábrelo en el BOE.",
   "File has not been uploaded": "El archivo no llegó a subirse. Vuelve a intentarlo.",
   "Invalid storage path": "La subida no es válida. Vuelve a intentarlo.",
 };

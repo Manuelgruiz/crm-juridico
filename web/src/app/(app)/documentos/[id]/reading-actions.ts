@@ -1,7 +1,7 @@
 "use server";
 
 import { apiFetch, describeApiError } from "@/lib/api";
-import type { AiReading, Deadline, ProposedDeadline } from "@/lib/types";
+import type { AiReading, Citation, Deadline, ProposedDeadline } from "@/lib/types";
 
 export type ReadingState = {
   error: string | null;
@@ -12,11 +12,17 @@ export type ReadingState = {
 /** Asks the API to read the document with the AI; the reading is also stored on the document. */
 export async function readDocument(documentId: string, prev: ReadingState): Promise<ReadingState> {
   try {
-    const res = await apiFetch<{ reading: AiReading; proposed_deadline: ProposedDeadline | null }>(
+    const res = await apiFetch<{
+      reading: AiReading;
+      proposed_deadline: ProposedDeadline | null;
+      citations?: Citation[];
+    }>(
       `/api/documents/${encodeURIComponent(documentId)}/read`,
       { method: "POST" },
     );
-    return { error: null, reading: res.reading, proposed: res.proposed_deadline };
+    // Citations come next to the reading; keep them on it so a stored reading looks the same.
+    const reading = { ...res.reading, citations: res.citations ?? res.reading.citations ?? [] };
+    return { error: null, reading, proposed: res.proposed_deadline };
   } catch (error) {
     return { ...prev, error: describeApiError(error) };
   }

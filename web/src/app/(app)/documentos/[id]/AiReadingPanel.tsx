@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { LegalSources } from "@/components/LegalSources";
 import { Card, FormError, primaryButtonClass } from "@/components/ui";
 import { formatLongDate, type AiReading, type ProposedDeadline } from "@/lib/types";
 import { addProposedDeadline, readDocument, type ReadingState } from "./reading-actions";
@@ -95,6 +96,7 @@ function ReadingView({ reading }: { reading: AiReading }) {
           </ul>
         </div>
       )}
+      <LegalSources citations={reading.citations ?? []} title="Leyes citadas" />
     </div>
   );
 }
