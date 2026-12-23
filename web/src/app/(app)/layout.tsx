@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
+import { NavLinks, NavList, type NavItem } from "@/components/NavLinks";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
-const nav = [
+const nav: NavItem[] = [
   { href: "/", label: "Inicio", ready: true },
-  { href: "/clientes", label: "Clientes", ready: false },
-  { href: "/expedientes", label: "Expedientes", ready: false },
+  { href: "/clientes", label: "Clientes", ready: true },
+  { href: "/expedientes", label: "Expedientes", ready: true },
   { href: "/documentos", label: "Documentos", ready: false },
   { href: "/asistente", label: "Asistente IA", ready: false },
 ];
@@ -23,26 +24,14 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-gold-muted/20 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-3">
           <Link href="/" aria-label="Despacho Virtual, inicio">
             <Logo />
           </Link>
-          <nav aria-label="Principal" className="hidden md:block">
-            <ul className="flex items-center gap-7">
-              {nav.map((item) => (
-                <li key={item.href}>
-                  {item.ready ? (
-                    <Link href={item.href} className="font-semibold text-gold-link hover:text-ink-900">
-                      {item.label}
-                    </Link>
-                  ) : (
-                    <span className="cursor-not-allowed font-semibold text-ink-500" title="Próximamente">
-                      {item.label}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+          <nav aria-label="Principal" className="order-last w-full md:order-none md:w-auto">
+            <Suspense fallback={<NavList items={nav} pathname="" />}>
+              <NavLinks items={nav} />
+            </Suspense>
           </nav>
           <div className="flex items-center gap-4">
             <Suspense fallback={null}>

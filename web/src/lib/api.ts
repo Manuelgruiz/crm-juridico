@@ -28,7 +28,25 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new ApiError(response.status, body.detail ?? response.statusText);
+    // FastAPI returns a string detail for handled errors and a list for 422 validation errors.
+    const detail = typeof body.detail === "string" ? body.detail : response.statusText;
+    throw new ApiError(response.status, detail);
   }
   return response.json() as Promise<T>;
+}
+
+const knownErrors: Record<string, string> = {
+  "User is not a member of any firm": "Tu usuario no pertenece a ningún despacho.",
+  "Client not found": "No se encontró el cliente.",
+  "Matter not found": "No se encontró el expediente.",
+  "A client with this tax ID already exists": "Ya existe un cliente con ese NIF/CIF.",
+};
+
+/** Spanish, user-facing text for an error thrown by apiFetch. */
+export function describeApiError(error: unknown): string {
+  if (!(error instanceof ApiError)) return "No se puede contactar con el servidor. Inténtalo de nuevo.";
+  if (knownErrors[error.message]) return knownErrors[error.message];
+  if (error.status === 401) return "Tu sesión ha caducado. Vuelve a entrar.";
+  if (error.status === 422) return "Revisa los datos del formulario.";
+  return `No se pudo completar la operación (error ${error.status}).`;
 }

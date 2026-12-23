@@ -1,11 +1,12 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 
 type Me = { id: string; email: string | null };
 
-const upcoming = [
-  { title: "Clientes", text: "Crea, edita y busca fichas de personas y empresas." },
-  { title: "Expedientes", text: "Cada asunto vinculado a su cliente, con su estado." },
+const sections: { title: string; text: string; href?: string }[] = [
+  { title: "Clientes", text: "Crea, edita y busca fichas de personas y empresas.", href: "/clientes" },
+  { title: "Expedientes", text: "Cada asunto vinculado a su cliente, con su estado.", href: "/expedientes" },
   { title: "Documentos", text: "Sube archivos a su expediente y vuelve a abrirlos." },
   { title: "Asistente IA", text: "Lee notificaciones y propone plazos calculados." },
 ];
@@ -68,15 +69,26 @@ export default function HomePage() {
         </Suspense>
       </section>
 
-      <section aria-labelledby="proximamente">
-        <h2 id="proximamente" className="font-display text-2xl font-semibold text-ink-900">
-          Próximamente
+      <section aria-labelledby="secciones">
+        <h2 id="secciones" className="font-display text-2xl font-semibold text-ink-900">
+          Tu despacho
         </h2>
         <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {upcoming.map((item) => (
-            <li key={item.title} className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
-              <h3 className="font-display text-lg font-semibold text-ink-900">{item.title}</h3>
+          {sections.map((item) => (
+            <li key={item.title} className="relative rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
+              <h3 className="font-display text-lg font-semibold text-ink-900">
+                {item.href ? (
+                  <Link href={item.href} className="after:absolute after:inset-0 hover:text-gold-link">
+                    {item.title}
+                  </Link>
+                ) : (
+                  item.title
+                )}
+              </h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-600">{item.text}</p>
+              {!item.href && (
+                <p className="mt-3 font-label text-xs tracking-[0.2em] text-ink-500 uppercase">Próximamente</p>
+              )}
             </li>
           ))}
         </ul>
