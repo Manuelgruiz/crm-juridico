@@ -40,6 +40,9 @@ const knownErrors: Record<string, string> = {
   "Client not found": "No se encontró el cliente.",
   "Matter not found": "No se encontró el expediente.",
   "A client with this tax ID already exists": "Ya existe un cliente con ese NIF/CIF.",
+  "Document not found": "No se encontró el documento.",
+  "File has not been uploaded": "El archivo no llegó a subirse. Vuelve a intentarlo.",
+  "Invalid storage path": "La subida no es válida. Vuelve a intentarlo.",
 };
 
 /** Spanish, user-facing text for an error thrown by apiFetch. */

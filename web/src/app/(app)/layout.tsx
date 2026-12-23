@@ -9,7 +9,7 @@ const nav: NavItem[] = [
   { href: "/", label: "Inicio", ready: true },
   { href: "/clientes", label: "Clientes", ready: true },
   { href: "/expedientes", label: "Expedientes", ready: true },
-  { href: "/documentos", label: "Documentos", ready: false },
+  { href: "/documentos", label: "Documentos", ready: true },
   { href: "/asistente", label: "Asistente IA", ready: false },
 ];
 

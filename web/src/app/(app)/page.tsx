@@ -7,7 +7,7 @@ type Me = { id: string; email: string | null };
 const sections: { title: string; text: string; href?: string }[] = [
   { title: "Clientes", text: "Crea, edita y busca fichas de personas y empresas.", href: "/clientes" },
   { title: "Expedientes", text: "Cada asunto vinculado a su cliente, con su estado.", href: "/expedientes" },
-  { title: "Documentos", text: "Sube archivos a su expediente y vuelve a abrirlos." },
+  { title: "Documentos", text: "Sube archivos a su expediente y vuelve a abrirlos.", href: "/documentos" },
   { title: "Asistente IA", text: "Lee notificaciones y propone plazos calculados." },
 ];
 

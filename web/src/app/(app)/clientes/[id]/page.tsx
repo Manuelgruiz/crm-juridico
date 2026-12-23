@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { RelatedDocuments } from "@/components/RelatedDocuments";
 import { BackLink, Card, EmptyState, ListSkeleton, Notice, StatusBadge, secondaryButtonClass } from "@/components/ui";
 import { ApiError, apiFetch, describeApiError } from "@/lib/api";
 import { areaLabels, kindLabels, type Client, type Matter } from "@/lib/types";
@@ -89,6 +90,7 @@ async function ClientDetail({ params, searchParams }: { params: Params; searchPa
           )}
         </Card>
       </div>
+      <RelatedDocuments scope={{ client_id: client.id }} />
     </>
   );
 }

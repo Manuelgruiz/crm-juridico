@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { RelatedDocuments } from "@/components/RelatedDocuments";
 import { BackLink, Card, ListSkeleton, Notice, StatusBadge } from "@/components/ui";
 import { ApiError, apiFetch, describeApiError } from "@/lib/api";
 import { areaLabels, formatDate, type Matter } from "@/lib/types";
@@ -89,6 +90,7 @@ async function MatterDetail({ params, searchParams }: { params: Params; searchPa
           <MatterForm key={matter.updated_at} matter={matter} cancelHref={`/clientes/${matter.client_id}`} />
         </Card>
       </div>
+      <RelatedDocuments scope={{ matter_id: matter.id }} />
     </>
   );
 }

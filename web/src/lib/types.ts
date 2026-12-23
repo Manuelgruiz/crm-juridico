@@ -73,3 +73,38 @@ export function formatDate(value: string): string {
     timeZone: "Europe/Madrid",
   });
 }
+
+export type DocumentRecord = {
+  id: string;
+  client_id: string;
+  client_name: string;
+  matter_id: string | null;
+  matter_reference: string | null;
+  matter_title: string | null;
+  name: string;
+  storage_path: string;
+  mime_type: string;
+  size_bytes: number;
+  ai_reading: unknown;
+  created_at: string;
+};
+
+/** File types the API accepts, with the extension shown to the user. */
+export const allowedDocumentTypes: Record<string, string> = {
+  "application/pdf": "PDF",
+  "application/msword": "DOC",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "DOCX",
+  "application/vnd.oasis.opendocument.text": "ODT",
+  "text/plain": "TXT",
+  "image/jpeg": "JPG",
+  "image/png": "PNG",
+  "image/webp": "WEBP",
+};
+
+export const maxDocumentBytes = 20 * 1024 * 1024;
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+}
