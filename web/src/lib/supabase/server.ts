@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { supabaseEnv } from "./env";
 
@@ -8,6 +9,8 @@ export async function createClient() {
   if (!env) return null;
 
   const cookieStore = await cookies();
+  // Supabase reads Date.now() to check token expiry; that must happen at request time, not prerender.
+  await io();
   return createServerClient(env.url, env.anonKey, {
     cookies: {
       getAll() {
