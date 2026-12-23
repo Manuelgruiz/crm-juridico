@@ -1,0 +1,14 @@
+# local configuration with secrets
+.env
+.env.local
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+# node
+node_modules/
+.next/
+# platform / tooling
+.vercel/
+supabase/.temp/
+.DS_Store

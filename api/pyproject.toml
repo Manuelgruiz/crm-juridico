@@ -1,0 +1,23 @@
+[project]
+name = "crm-api"
+version = "0.1.0"
+description = "Legal CRM backend: REST API and AI agent"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.4",
+    "pydantic-settings>=2.16.4",
+    "pyjwt[crypto]>=2.15.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
