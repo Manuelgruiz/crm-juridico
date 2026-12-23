@@ -95,6 +95,60 @@ class ClientDetail(BaseModel):
     matters: list[Matter]
 
 
+# Documents -------------------------------------------------------------------
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+AllowedMime = Literal[
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.oasis.opendocument.text",
+    "text/plain",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+]
+
+
+class UploadTicketRequest(Strict):
+    client_id: str
+    matter_id: str | None = None
+    file_name: NonBlank
+    mime_type: AllowedMime
+    size_bytes: int = Field(gt=0, le=MAX_UPLOAD_BYTES)
+
+
+class UploadTicket(BaseModel):
+    storage_path: str
+    upload_url: str
+
+
+class DocumentRegister(Strict):
+    storage_path: str
+    client_id: str
+    matter_id: str | None = None
+    name: NonBlank
+
+
+class Document(BaseModel):
+    id: str
+    client_id: str
+    client_name: str
+    matter_id: str | None
+    matter_reference: str | None
+    matter_title: str | None
+    name: str
+    storage_path: str
+    mime_type: str
+    size_bytes: int
+    ai_reading: dict | None
+    created_at: datetime
+
+
+class SignedUrl(BaseModel):
+    url: str
+
+
 # Deadlines -------------------------------------------------------------------
 
 
