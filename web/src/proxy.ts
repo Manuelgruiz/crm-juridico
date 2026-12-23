@@ -21,12 +21,14 @@ export async function proxy(request: NextRequest) {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, headers) {
         for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
         response = NextResponse.next({ request });
         for (const { name, value, options } of cookiesToSet) {
           response.cookies.set(name, value, options);
         }
+        // Supabase asks that responses carrying auth cookies are never cached.
+        for (const [key, value] of Object.entries(headers ?? {})) response.headers.set(key, value);
       },
     },
   });
@@ -39,18 +41,26 @@ export async function proxy(request: NextRequest) {
     signedIn = false;
   }
 
-  if (!signedIn && !isPublic) return redirectTo(request, "/login");
-  if (signedIn && isPublic) return redirectTo(request, "/");
+  if (!signedIn && !isPublic) return redirectTo(request, "/login", response);
+  if (signedIn && isPublic) return redirectTo(request, "/", response);
   return response;
 }
 
-function redirectTo(request: NextRequest, pathname: string) {
+/** Redirects while keeping any session cookies and headers Supabase refreshed on `from`. */
+function redirectTo(request: NextRequest, pathname: string, from?: NextResponse) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
   url.search = "";
-  return NextResponse.redirect(url);
+  const redirect = NextResponse.redirect(url);
+  if (from) {
+    for (const cookie of from.cookies.getAll()) redirect.cookies.set(cookie);
+    const cacheControl = from.headers.get("Cache-Control");
+    if (cacheControl) redirect.headers.set("Cache-Control", cacheControl);
+  }
+  return redirect;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
+  // Only framework assets skip the guard; every app route, whatever its extension, is checked.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

@@ -32,4 +32,4 @@ The API (`../api`) must be running at `API_URL` for the home page to verify the 
 
 ## Checks
 
-`npm run lint` · `npx tsc --noEmit` · `npm run build`
+`npm run lint` · `npm run typecheck` (generates Next route types first) · `npm run build`
