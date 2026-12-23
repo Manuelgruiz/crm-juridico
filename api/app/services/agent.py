@@ -8,6 +8,7 @@
 """
 
 import json
+import re
 from datetime import date, timedelta
 from typing import Any, Callable
 
@@ -140,11 +141,31 @@ TOOLS = [
 ]
 
 
+# Matter resolution -------------------------------------------------------------
+
+MATTER_REFERENCE = re.compile(r"^\d{4}/\d{1,6}$")
+MATTER_NOT_FOUND = "Matter not found. Usa search_matters para encontrar el expediente y reintenta con su referencia."
+
+
+def _resolve_matter(db: Db, value: str):
+    """Models naturally use the visible reference (2026/0001); accept it as well as the id."""
+    value = value.strip()
+    try:
+        if MATTER_REFERENCE.match(value):
+            row = db.conn.execute("select id::text from public.matters where reference = %s", (value,)).fetchone()
+            if row is None:
+                raise NotFound(MATTER_NOT_FOUND)
+            value = row["id"]
+        return matters.get_matter(db, value)
+    except NotFound:
+        raise NotFound(MATTER_NOT_FOUND) from None
+
+
 # Read tools --------------------------------------------------------------------
 
 
 def _get_matter(db: Db, args: MatterArgs) -> dict:
-    matter = matters.get_matter(db, args.matter_id)
+    matter = _resolve_matter(db, args.matter_id)
     docs = documents.list_documents(db, matter_id=matter.id)
     return {
         "matter": matter.model_dump(mode="json"),
@@ -160,7 +181,8 @@ def _get_matter(db: Db, args: MatterArgs) -> dict:
 
 def _list_deadlines(db: Db, args: ListDeadlinesArgs) -> dict:
     # An explicit window and total leave the model nothing to re-filter.
-    items = deadlines.list_deadlines(db, args.matter_id, args.status, args.last_day(), 50)
+    matter_id = _resolve_matter(db, args.matter_id).id if args.matter_id else None
+    items = deadlines.list_deadlines(db, matter_id, args.status, args.last_day(), 50)
     return {
         "desde": date.today().isoformat() if args.within_days is not None else None,
         "hasta_incluido": args.last_day().isoformat() if args.last_day() else None,
@@ -218,14 +240,18 @@ ACTION_COLUMNS = (
 
 
 def _describe_proposal(db: Db, name: str, args: Any) -> tuple[str, str | None]:
-    """Validates that the target exists (under RLS) and returns (summary, matter_id)."""
-    if name == "create_deadline":
-        matter = matters.get_matter(db, args.matter_id)
-        return f"Crear «{args.title}» con vencimiento {args.due_on:%d/%m/%Y} en {matter.reference}", matter.id
+    """Validates that the target exists (under RLS) and returns (summary, matter_id).
+
+    A matter reference in the arguments is replaced by the matter id, so the stored
+    proposal can be executed later without the model.
+    """
     if name == "mark_deadline_done":
         deadline = deadlines.get_deadline(db, args.deadline_id)
         return f"Marcar como hecho «{deadline.title}» ({deadline.matter_reference})", deadline.matter_id
-    matter = matters.get_matter(db, args.matter_id)
+    matter = _resolve_matter(db, args.matter_id)
+    args.matter_id = matter.id
+    if name == "create_deadline":
+        return f"Crear «{args.title}» con vencimiento {args.due_on:%d/%m/%Y} en {matter.reference}", matter.id
     return f"Cambiar el estado de {matter.reference} a «{args.status}»", matter.id
 
 
@@ -307,6 +333,9 @@ Reglas:
 - El resultado de una herramienta es la fuente de verdad: muéstralo completo, sin quitar ni añadir
   elementos ni volver a filtrar fechas por tu cuenta (si dice total = 5, muestra los 5).
 - No muestres identificadores internos (UUID) al abogado; usa referencias, títulos y nombres.
+- No muestres JSON ni bloques de código: responde en texto, listas o tablas.
+- En matter_id puedes usar la referencia del expediente (p. ej. 2026/0001). Si una herramienta
+  devuelve un error, corrige los datos y vuelve a intentarlo antes de responder.
 - Nunca calcules fechas tú: usa calculate_deadline.
 - Cuando cites una ley, usa get_legal_article y da el enlace oficial del BOE.
 - Para crear o cambiar algo usa las herramientas de propuesta: NO se ejecutan hasta que el abogado las

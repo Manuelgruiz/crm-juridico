@@ -185,7 +185,7 @@ def test_proposal_for_unknown_matter_is_not_created(agent, seeded_db):
         say("Ese expediente no existe."),
     )
     assert response.json()["proposals"] == []
-    assert json.loads(llm.tool_results()[0]["content"]) == {"error": "Matter not found"}
+    assert json.loads(llm.tool_results()[0]["content"])["error"].startswith("Matter not found")
 
 
 def test_unknown_tool_is_reported_back(agent):
@@ -250,3 +250,32 @@ def test_prompt_states_tool_results_are_authoritative(agent):
     _, llm = run(say("ok"))
     assert "fuente de verdad" in llm.requests[0][0]["content"]
     assert "No muestres identificadores internos" in llm.requests[0][0]["content"]
+
+
+def test_matter_tools_accept_the_matter_reference(agent, seeded_db):
+    a, _, matter, run = agent
+    response, llm = run(
+        use(call("create_deadline", matter_id=matter["reference"], title="Revisar contestación", due_on="2027-01-12")),
+        use(call("get_matter", matter_id=matter["reference"])),
+        say("Preparado."),
+    )
+    [proposal] = response.json()["proposals"]
+    assert proposal["matter_id"] == matter["id"]
+    assert proposal["arguments"]["matter_id"] == matter["id"]  # stored resolved, so confirm works
+    results = llm.tool_results()
+    assert json.loads(results[1]["content"])["matter"]["reference"] == matter["reference"]
+    assert a.post(f"/api/agent/actions/{proposal['id']}/confirm").json()["status"] == "executed"
+    assert a.get("/api/deadlines").json()[0]["matter_reference"] == matter["reference"]
+
+
+def test_unknown_reference_tells_the_model_how_to_recover(agent):
+    _, _, _, run = agent
+    _, llm = run(use(call("get_matter", matter_id="1999/0042")), say("No existe."))
+    error = json.loads(llm.tool_results()[0]["content"])["error"]
+    assert "Matter not found" in error and "search_matters" in error
+
+
+def test_prompt_forbids_raw_json(agent):
+    _, _, _, run = agent
+    _, llm = run(say("ok"))
+    assert "No muestres JSON" in llm.requests[0][0]["content"]
