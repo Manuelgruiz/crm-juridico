@@ -20,6 +20,7 @@ class LLMError(Exception):
 
 class LLM(Protocol):
     def complete_json(self, system: str, user: str) -> dict: ...
+    def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any: ...
 
 
 class OpenAICompatibleLLM:
@@ -49,7 +50,7 @@ class OpenAICompatibleLLM:
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
         try:
             response = self.client.chat.completions.create(
-                model=self.model, temperature=0, messages=messages, tools=tools
+                model=self.model, temperature=0, max_tokens=4000, messages=messages, tools=tools
             )
             return response.choices[0].message
         except (OpenAIError, IndexError) as error:

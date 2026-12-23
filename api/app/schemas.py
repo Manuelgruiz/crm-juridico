@@ -235,3 +235,40 @@ class Deadline(BaseModel):
     source_document_id: str | None
     status: DeadlineStatus
     created_at: datetime
+
+
+# Agent -------------------------------------------------------------------------
+
+
+class AgentMessage(Strict):
+    role: Literal["user", "assistant"]
+    content: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+
+
+class AgentChatRequest(Strict):
+    messages: list[AgentMessage] = Field(min_length=1, max_length=30)
+    matter_id: str | None = None
+
+
+class AgentAction(BaseModel):
+    id: str
+    tool: str
+    arguments: dict
+    status: Literal["proposed", "confirmed", "rejected", "executed", "failed"]
+    summary: str
+    matter_id: str | None
+    proposal_id: str | None
+    result: dict | None
+    created_at: datetime
+
+
+class AgentTraceStep(BaseModel):
+    tool: str
+    arguments: str
+    ok: bool
+
+
+class AgentChatResponse(BaseModel):
+    reply: str
+    proposals: list[AgentAction]
+    trace: list[AgentTraceStep]
