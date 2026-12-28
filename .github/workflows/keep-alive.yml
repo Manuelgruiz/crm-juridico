@@ -2,6 +2,8 @@ name: Keep demo alive
 
 # Supabase's free plan pauses a project after 7 days without activity. Once a day this signs in
 # as the demo user (Auth + database) and reads deadlines through the API (Vercel + database).
+# GitHub disables scheduled workflows after 60 days without repository activity: re-enable it
+# from the Actions tab (or push a commit) if that happens.
 on:
   schedule:
     - cron: "17 6 * * *"
@@ -27,11 +29,15 @@ jobs:
           for name in SUPABASE_URL SUPABASE_ANON_KEY DEMO_EMAIL DEMO_PASSWORD API_URL; do
             if [ -z "${!name}" ]; then echo "::error::Missing repository secret $name"; exit 1; fi
           done
-          token=$(curl -fsS "$SUPABASE_URL/auth/v1/token?grant_type=password" \
+          api="${API_URL%/}"
+          login=$(curl -sS "$SUPABASE_URL/auth/v1/token?grant_type=password" \
             -H "apikey: $SUPABASE_ANON_KEY" -H "Content-Type: application/json" \
-            -d "$(jq -n --arg e "$DEMO_EMAIL" --arg p "$DEMO_PASSWORD" '{email: $e, password: $p}')" \
-            | jq -r .access_token)
-          test -n "$token" && test "$token" != "null"
-          curl -fsS "$API_URL/api/health" > /dev/null
-          curl -fsS "$API_URL/api/deadlines?status=pending" -H "Authorization: Bearer $token" > /dev/null
+            -d "$(jq -n --arg e "$DEMO_EMAIL" --arg p "$DEMO_PASSWORD" '{email: $e, password: $p}')")
+          token=$(jq -r '.access_token // empty' <<< "$login")
+          if [ -z "$token" ]; then
+            echo "::error::Demo sign-in failed: $(jq -r '.error_description // .msg // .error // "no access token"' <<< "$login")"
+            exit 1
+          fi
+          curl -fsS "$api/api/health" > /dev/null
+          curl -fsS "$api/api/deadlines?status=pending" -H "Authorization: Bearer $token" > /dev/null
           echo "Demo is alive."

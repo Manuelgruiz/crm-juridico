@@ -57,6 +57,7 @@ const server = createServer(async (req, res) => {
   }
   if (p === "/auth/v1/user") return send(res, 200, user);
   if (p === "/auth/v1/logout") { res.writeHead(204); return res.end(); }
+  if (p === "/api/health") return send(res, 200, { status: "ok" });
 
   if (!req.headers.authorization?.startsWith("Bearer ")) return send(res, 401, { detail: "Not authenticated" });
   if (p === "/api/me") return send(res, 200, { id: user.id, email: user.email });
