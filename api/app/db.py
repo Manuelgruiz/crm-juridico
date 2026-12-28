@@ -8,34 +8,46 @@ succeeds and rolls back on any error.
 """
 
 import json
+import logging
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated, Any
 
+import psycopg
 from fastapi import Depends, HTTPException, status
 from psycopg import Connection
 from psycopg.rows import dict_row
-from psycopg_pool import ConnectionPool
 
 from app.auth import CurrentUser, get_current_user
 from app.config import Settings, get_settings
 
-_pools: dict[str, ConnectionPool] = {}
+logger = logging.getLogger(__name__)
+
+CONNECT_TIMEOUT_SECONDS = 10
 
 
-def _pool(url: str) -> ConnectionPool:
-    if url not in _pools:
-        # prepare_threshold=None keeps it compatible with transaction-mode poolers.
-        _pools[url] = ConnectionPool(
-            url, min_size=0, max_size=5, open=True, kwargs={"row_factory": dict_row, "prepare_threshold": None}
+def _connect(url: str) -> Connection[dict[str, Any]]:
+    """One connection per request.
+
+    Supabase's transaction pooler already pools connections, and an in-process pool with
+    background threads hides connection errors behind a 30 s timeout in serverless
+    functions. prepare_threshold=None: the transaction pooler does not support prepared
+    statements.
+    """
+    try:
+        return psycopg.connect(
+            url, row_factory=dict_row, prepare_threshold=None, connect_timeout=CONNECT_TIMEOUT_SECONDS
         )
-    return _pools[url]
+    except psycopg.Error as error:
+        # Never log the password, even if a driver message ever echoed the URL.
+        message = re.sub(r"://([^:/@]+):[^@]*@", r"://\1:***@", str(error))[:500]
+        logger.error("Database connection failed: %s", message)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Database unavailable") from None
 
 
 def close_pools() -> None:
-    for pool in _pools.values():
-        pool.close()
-    _pools.clear()
+    """Kept for callers from the pooled version; connections are now per request."""
 
 
 @dataclass(frozen=True)
@@ -52,7 +64,7 @@ def get_db(
     if not settings.database_url:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Database is not configured")
 
-    with _pool(settings.database_url).connection() as conn, conn.transaction():
+    with _connect(settings.database_url) as conn, conn.transaction():
         claims = json.dumps({"sub": user.id, "email": user.email, "role": "authenticated"})
         conn.execute(
             "select set_config('request.jwt.claims', %s, true), set_config('request.jwt.claim.sub', %s, true)",
