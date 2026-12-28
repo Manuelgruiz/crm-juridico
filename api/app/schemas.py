@@ -260,6 +260,8 @@ class AgentAction(BaseModel):
     proposal_id: str | None
     result: dict | None
     created_at: datetime
+    user_id: str | None = None  # who proposed (the conversation's user) or decided
+    user_name: str | None = None
 
 
 class AgentTraceStep(BaseModel):

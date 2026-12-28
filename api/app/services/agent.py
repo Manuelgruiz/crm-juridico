@@ -235,8 +235,19 @@ def _run_read(db: Db, boe: BoeClient, name: str, args: Any) -> Any:
 # Proposals ---------------------------------------------------------------------
 
 ACTION_COLUMNS = (
-    "id::text, tool, arguments, status, summary, matter_id::text, proposal_id::text, result, created_at"
+    "id::text, tool, arguments, status, summary, matter_id::text, proposal_id::text, result, created_at, "
+    "user_id::text, "
+    # Who acted, as named in the firm's member list (RLS keeps it within the firm).
+    "(select nullif(fm.full_name, '') from public.firm_members fm "
+    " where fm.firm_id = agent_actions.firm_id and fm.user_id = agent_actions.user_id) as user_name"
 )
+
+
+def _action(db: Db, row: dict) -> AgentAction:
+    # auth.users is not readable under RLS, so the email fallback is only known for the caller.
+    if row["user_name"] is None and row["user_id"] == db.user.id:
+        row = {**row, "user_name": db.user.email}
+    return AgentAction(**row)
 
 
 def _describe_proposal(db: Db, name: str, args: Any) -> tuple[str, str | None]:
@@ -267,7 +278,7 @@ def _log(db: Db, tool: str, arguments: dict, status: str, summary: str = "", mat
         (db.firm_id, db.user.id, matter_id, tool, json.dumps(arguments, default=str), status, summary,
          proposal_id, json.dumps(result, default=str) if result is not None else None),
     ).fetchone()
-    return AgentAction(**row)
+    return _action(db, row)
 
 
 def list_actions(db: Db, matter_id: str | None = None, limit: int = 100) -> list[AgentAction]:
@@ -279,7 +290,7 @@ def list_actions(db: Db, matter_id: str | None = None, limit: int = 100) -> list
         """,
         {"matter_id": matter_id, "limit": limit},
     ).fetchall()
-    return [AgentAction(**row) for row in rows]
+    return [_action(db, row) for row in rows]
 
 
 def _get_open_proposal(db: Db, action_id: str) -> AgentAction:
@@ -294,7 +305,7 @@ def _get_open_proposal(db: Db, action_id: str) -> AgentAction:
     ).fetchone()
     if decided:
         raise Conflict("Action already decided")
-    return AgentAction(**row)
+    return _action(db, row)
 
 
 def _record_decision(db: Db, proposal: AgentAction, status: str, result: Any = None) -> AgentAction:

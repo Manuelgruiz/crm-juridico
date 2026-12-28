@@ -279,3 +279,29 @@ def test_prompt_forbids_raw_json(agent):
     _, _, _, run = agent
     _, llm = run(say("ok"))
     assert "No muestres JSON" in llm.requests[0][0]["content"]
+
+
+def test_actions_say_who_proposed_and_who_decided(agent):
+    a, _, matter, run = agent
+    response, _ = run(use(call("create_deadline", matter_id=matter["id"], title="Recurso", due_on="2027-02-01")), say("ok"))
+    proposal_id = response.json()["proposals"][0]["id"]
+    decision = a.post(f"/api/agent/actions/{proposal_id}/confirm").json()
+    assert (decision["user_id"], decision["user_name"]) == (USER_A, "Ana")
+
+    history = a.get("/api/agent/actions", params={"matter_id": matter["id"]}).json()
+    assert {(e["status"], e["user_id"], e["user_name"]) for e in history} == {
+        ("proposed", USER_A, "Ana"), ("executed", USER_A, "Ana"),
+    }
+    # existing fields are unchanged
+    assert {"id", "tool", "arguments", "status", "summary", "matter_id", "proposal_id", "result", "created_at"} <= set(history[0])
+
+
+def test_user_name_falls_back_to_the_email_of_the_current_user(agent, seeded_db):
+    import psycopg
+
+    with psycopg.connect(seeded_db, autocommit=True) as conn:
+        conn.execute("update public.firm_members set full_name = '' where user_id = %s", (USER_A,))
+    a, _, matter, run = agent
+    run(use(call("search_clients", query="x")), say("ok"))
+    [entry] = a.get("/api/agent/actions").json()
+    assert entry["user_name"] == "a@demo.es"
