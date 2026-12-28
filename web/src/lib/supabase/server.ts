@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { io } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { supabaseEnv } from "./env";
 
 /** Supabase client for Server Components and Server Actions, bound to the request cookies. */
@@ -12,6 +12,8 @@ export async function createClient() {
   // Supabase reads Date.now() to check token expiry; that must happen at request time, not prerender.
   await io();
   return createServerClient(env.url, env.anonKey, {
+    // Session cookies are Secure whenever the site is served over HTTPS (Safari drops them on http://localhost).
+    cookieOptions: { secure: (await headers()).get("x-forwarded-proto") === "https", sameSite: "lax" },
     cookies: {
       getAll() {
         return cookieStore.getAll();

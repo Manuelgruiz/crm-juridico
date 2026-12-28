@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSupabaseStorageUrl, safeRevalidatePath } from "./safe-url";
+import { SIGNED_DOWNLOAD_PATH, SIGNED_UPLOAD_PATH, isSupabaseStorageUrl, safeRevalidatePath } from "./safe-url";
 
 const SUPABASE = "https://abc.supabase.co";
 
@@ -18,6 +18,36 @@ describe("isSupabaseStorageUrl", () => {
     expect(isSupabaseStorageUrl(value, SUPABASE)).toBe(false);
   });
 
+  it.each([
+    ["https://abc.supabase.co@evil.example/storage/v1/object/x", false],
+    ["https://evil@abc.supabase.co/storage/v1/object/x", true],
+    ["https://abc.supabase.co:443/storage/v1/object/x", true],
+    ["https://abc.supabase.co:8443/storage/v1/object/x", false],
+    ["HTTPS://ABC.SUPABASE.CO/storage/v1/object/x", true],
+    ["https://abc.supabase.co./storage/v1/object/x", false],
+    ["http://abc.supabase.co/storage/v1/object/x", false],
+    ["https:\\\\evil.example/x", false],
+    ["https://abc.supabase.co%2eevil.example/x", false],
+    ["data:text/html,x", false],
+    ["blob:https://abc.supabase.co/u", false],
+  ] as const)("origin probe %s -> %s", (value, expected) => {
+    expect(isSupabaseStorageUrl(value, SUPABASE)).toBe(expected);
+  });
+
+  it("only accepts storage paths, and the right one for each use", () => {
+    expect(isSupabaseStorageUrl(`${SUPABASE}/auth/v1/logout`, SUPABASE)).toBe(false);
+    const download = `${SUPABASE}/storage/v1/object/sign/docs/a.pdf?token=x`;
+    const upload = `${SUPABASE}/storage/v1/object/upload/sign/docs/a.pdf?token=x`;
+    expect(isSupabaseStorageUrl(download, SUPABASE, SIGNED_DOWNLOAD_PATH)).toBe(true);
+    expect(isSupabaseStorageUrl(upload, SUPABASE, SIGNED_DOWNLOAD_PATH)).toBe(false);
+    expect(isSupabaseStorageUrl(upload, SUPABASE, SIGNED_UPLOAD_PATH)).toBe(true);
+    expect(isSupabaseStorageUrl(download, SUPABASE, SIGNED_UPLOAD_PATH)).toBe(false);
+  });
+
+  it("rejects a malformed configured URL", () => {
+    expect(isSupabaseStorageUrl(`${SUPABASE}/storage/v1/object/x`, "not a url")).toBe(false);
+  });
+
   it("rejects everything when Supabase is not configured", () => {
     expect(isSupabaseStorageUrl(`${SUPABASE}/x`, undefined)).toBe(false);
   });
@@ -28,7 +58,19 @@ describe("safeRevalidatePath", () => {
     expect(safeRevalidatePath(p)).toBe(p);
   });
 
-  it.each(["https://evil.example", "//evil.example", "/expedientes/../../etc", "/admin", ""])("replaces %s with /", (p) => {
+  it.each([
+    "https://evil.example",
+    "//evil.example",
+    "/expedientes/../../etc",
+    "/admin",
+    "",
+    "/expedientes/%2e%2e",
+    "/expedientes/..%2f..",
+    "/expedientes/a\n/x",
+    "/plazos/",
+    "/PLAZOS",
+    "/clientes/a/b",
+  ])("replaces %s with /", (p) => {
     expect(safeRevalidatePath(p)).toBe("/");
   });
 });

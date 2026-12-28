@@ -1,7 +1,7 @@
 "use server";
 
 import { apiFetch, describeApiError } from "@/lib/api";
-import { isSupabaseStorageUrl } from "@/lib/safe-url";
+import { SIGNED_UPLOAD_PATH, isSupabaseStorageUrl } from "@/lib/safe-url";
 import { allowedDocumentTypes, maxDocumentBytes, type DocumentRecord } from "@/lib/types";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -31,7 +31,7 @@ export async function prepareUpload(
       body: JSON.stringify(request),
     });
     // The browser will PUT the file to this URL: it must be our own storage.
-    if (!isSupabaseStorageUrl(data.upload_url)) return { ok: false, error: "La subida no es válida. Vuelve a intentarlo." };
+    if (!isSupabaseStorageUrl(data.upload_url, undefined, SIGNED_UPLOAD_PATH)) return { ok: false, error: "La subida no es válida. Vuelve a intentarlo." };
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: describeApiError(error) };

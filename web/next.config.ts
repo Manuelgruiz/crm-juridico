@@ -10,6 +10,11 @@ const supabaseOrigin = (() => {
 
 const isDev = process.env.NODE_ENV !== "production";
 
+if (!isDev && !supabaseOrigin) {
+  // The CSP is fixed at build time: without the Supabase origin, browser uploads are blocked.
+  console.warn("NEXT_PUBLIC_SUPABASE_URL is not set: document uploads will be blocked by the CSP.");
+}
+
 /**
  * Content Security Policy. Scripts and styles only from this site (Next inlines its bootstrap
  * scripts, hence 'unsafe-inline'); the browser talks only to this site and to Supabase Storage

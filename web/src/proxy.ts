@@ -17,6 +17,8 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(env.url, env.anonKey, {
+    // Session cookies are Secure whenever the site is served over HTTPS (Safari drops them on http://localhost).
+    cookieOptions: { secure: isHttps(request), sameSite: "lax" },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -47,6 +49,10 @@ export async function proxy(request: NextRequest) {
 }
 
 /** Redirects while keeping any session cookies and headers Supabase refreshed on `from`. */
+function isHttps(request: NextRequest) {
+  return request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
+}
+
 function redirectTo(request: NextRequest, pathname: string, from?: NextResponse) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
