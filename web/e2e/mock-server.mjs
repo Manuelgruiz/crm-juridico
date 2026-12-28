@@ -1,0 +1,98 @@
+// Stand-in for Supabase Auth and the FastAPI contract, so end-to-end tests run offline
+// and deterministically. Tokens are real ES256 JWTs checked against the served JWKS.
+import { createServer } from "node:http";
+import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
+
+export const MOCK_PORT = Number(process.env.MOCK_PORT ?? 54398);
+const BASE = `http://127.0.0.1:${MOCK_PORT}`;
+export const DEMO = { email: "demo@despacho.test", password: "demo1234" };
+
+const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const jwk = { ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "ES256", use: "sig" };
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const user = { id: randomUUID(), email: DEMO.email, aud: "authenticated", role: "authenticated" };
+
+function token() {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64({ alg: "ES256", typ: "JWT", kid: "k1" });
+  const body = b64({
+    sub: user.id, email: user.email, aud: "authenticated", role: "authenticated",
+    iss: `${BASE}/auth/v1`, iat: now, exp: now + 3600, session_id: "s1",
+  });
+  const sig = sign("sha256", Buffer.from(`${head}.${body}`), { key: privateKey, dsaEncoding: "ieee-p1363" });
+  return `${head}.${body}.${sig.toString("base64url")}`;
+}
+const session = () => ({
+  access_token: token(), token_type: "bearer", expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "rt", user,
+});
+
+const now = () => new Date().toISOString();
+const clients = [
+  { id: randomUUID(), kind: "person", full_name: "María López García", tax_id: "12345678Z", email: "maria.lopez@example.com", phone: "600 111 222", address: "Calle Mayor 1, Madrid", notes: null, created_at: now(), updated_at: now() },
+  { id: randomUUID(), kind: "company", full_name: "Construcciones Ébano S.L.", tax_id: "B12345674", email: "admin@ebano.example", phone: "910 000 000", address: null, notes: null, created_at: now(), updated_at: now() },
+];
+const matters = [
+  { id: randomUUID(), client_id: clients[0].id, client_name: clients[0].full_name, reference: "2027/0001", title: "Reclamación de cantidad por impago de alquiler", area: "civil", status: "open", court: "Juzgado de Primera Instancia n.º 3 de Madrid", case_number: "123/2027", opposing_party: "Inmobiliaria Sol S.A.", description: "Impago de 4 mensualidades.", opened_on: "2027-01-08", updated_at: now() },
+];
+const fold = (s) => (s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const send = (res, status, body) => {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(body));
+};
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, BASE);
+  let raw = "";
+  for await (const c of req) raw += c;
+  const body = raw ? JSON.parse(raw) : {};
+  const p = url.pathname;
+
+  if (p === "/auth/v1/.well-known/jwks.json") return send(res, 200, { keys: [jwk] });
+  if (p === "/auth/v1/token") {
+    if (url.searchParams.get("grant_type") === "password" && body.password !== DEMO.password) {
+      return send(res, 400, { error: "invalid_grant", error_description: "Invalid login credentials", code: "invalid_credentials" });
+    }
+    return send(res, 200, session());
+  }
+  if (p === "/auth/v1/user") return send(res, 200, user);
+  if (p === "/auth/v1/logout") { res.writeHead(204); return res.end(); }
+
+  if (!req.headers.authorization?.startsWith("Bearer ")) return send(res, 401, { detail: "Not authenticated" });
+  if (p === "/api/me") return send(res, 200, { id: user.id, email: user.email });
+  if (p === "/api/clients" && req.method === "GET") {
+    const q = fold(url.searchParams.get("q"));
+    return send(res, 200, clients.filter((c) => !q || [c.full_name, c.tax_id, c.email, c.phone].some((f) => fold(f).includes(q))));
+  }
+  if (p === "/api/clients" && req.method === "POST") {
+    if (body.tax_id && clients.some((c) => c.tax_id === body.tax_id)) {
+      return send(res, 409, { detail: "A client with this tax ID already exists" });
+    }
+    const c = { id: randomUUID(), ...body, created_at: now(), updated_at: now() };
+    clients.push(c);
+    return send(res, 201, c);
+  }
+  let m = p.match(/^\/api\/clients\/([^/]+)$/);
+  if (m) {
+    const c = clients.find((x) => x.id === m[1]);
+    if (!c) return send(res, 404, { detail: "Client not found" });
+    if (req.method === "PATCH") { Object.assign(c, body, { updated_at: now() }); return send(res, 200, c); }
+    return send(res, 200, { client: c, matters: matters.filter((x) => x.client_id === c.id) });
+  }
+  if (p === "/api/matters" && req.method === "GET") {
+    const q = fold(url.searchParams.get("q"));
+    const st = url.searchParams.get("status");
+    return send(res, 200, matters.filter((x) => (!st || x.status === st) && (!q || [x.title, x.client_name, x.reference].some((f) => fold(f).includes(q)))));
+  }
+  m = p.match(/^\/api\/matters\/([^/]+)$/);
+  if (m) {
+    const x = matters.find((y) => y.id === m[1]);
+    if (!x) return send(res, 404, { detail: "Matter not found" });
+    if (req.method === "PATCH") Object.assign(x, body, { updated_at: now() });
+    return send(res, 200, x);
+  }
+  if (p === "/api/deadlines" || p === "/api/documents") return send(res, 200, []);
+  send(res, 404, { detail: "Not Found" });
+});
+
+server.listen(MOCK_PORT, "127.0.0.1", () => console.log(`mock on ${BASE}`));
