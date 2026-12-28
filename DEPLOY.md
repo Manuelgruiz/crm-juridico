@@ -51,7 +51,7 @@ Variables de entorno (Production):
 | `SUPABASE_URL` | `https://<PROJECT_REF>.supabase.co` |
 | `SUPABASE_ANON_KEY` | publishable key (`sb_publishable_…`) |
 | `DATABASE_URL` | `postgresql://postgres.<PROJECT_REF>:<DB_PASSWORD>@<POOLER_HOST>:6543/postgres?sslmode=require` (**transaction pooler, 6543**: conexiones cortas de funciones serverless; la API ya desactiva las sentencias preparadas y solo usa estado local a la transacción) |
-| `CORS_ORIGINS` | `["https://<dominio-de-la-web>"]` (lista JSON) |
+| `CORS_ORIGINS` | `["https://<dominio-de-la-web>"]` — **tiene que ser una lista JSON**: un texto suelto (`https://…`) hace que la API no arranque. Es defensa en profundidad: el navegador nunca llama a la API directamente, lo hace el servidor de Next |
 | `LLM_BASE_URL` | `https://api.groq.com/openai/v1` |
 | `LLM_MODEL` | `openai/gpt-oss-20b` |
 | `LLM_API_KEY` | clave de Groq (solo en Vercel, nunca en el repo) |
@@ -62,8 +62,26 @@ curl https://<api>.vercel.app/api/health                 # {"status":"ok"}
 curl -i https://<api>.vercel.app/api/clients             # 401 sin token
 ```
 
+La web (Root Directory = `web`) se despliega como otro proyecto de Vercel: ver la sección de despliegue
+de [`web/README.md`](web/README.md).
+
 ## 3. Que Supabase no se pause
 
-El plan Free pausa el proyecto tras 7 días sin actividad. Basta con una petición periódica a la base de
-datos; por ejemplo, un workflow de GitHub Actions programado (`schedule: cron`) que haga login con el
-usuario demo y llame a `GET /api/deadlines`, que consulta Postgres.
+El plan Free pausa el proyecto tras 7 días sin actividad. `.github/workflows/keep-alive.yml` se ejecuta
+de forma programada: hace login con el usuario demo y llama a `GET /api/deadlines`, que consulta Postgres.
+
+Necesita estos 5 *repository secrets* (GitHub → Settings → Secrets and variables → Actions):
+
+| Nombre | Valor |
+|---|---|
+| `SUPABASE_URL` | `https://<PROJECT_REF>.supabase.co` |
+| `SUPABASE_ANON_KEY` | publishable key |
+| `DEMO_EMAIL` | `demo@example.invalid` |
+| `DEMO_PASSWORD` | contraseña del usuario demo |
+| `API_URL` | `https://<api>.vercel.app` |
+
+Ojo: en repositorios públicos GitHub **desactiva los workflows programados tras 60 días sin actividad**
+en el repo. Si pasa, se reactiva desde la pestaña *Actions* (o con cualquier push).
+
+Comprobado en `api/tests/test_keepalive_contract.py`: `/api/health` responde sin token, `/api/deadlines`
+exige token y `CORS_ORIGINS` solo acepta una lista JSON.
