@@ -38,8 +38,13 @@ Todo en planes gratuitos: Supabase Free, Vercel Hobby y Groq (LLM). La API no ne
    **Redirect URLs**. En *Authentication → Sign In / Providers* desactiva **Allow new users to sign up**
    (solo entra el usuario demo; un usuario nuevo no tendría despacho y vería errores 403).
 
-Las fechas de demo son relativas al día del seed: repite los pasos 3 y 4 (tras `npx supabase db reset
---remote`, que borra todos los datos del proyecto en la nube) justo antes de entregar para que los plazos sigan siendo "próximos".
+**Recargar la demo** (las fechas son relativas al día del seed; hazlo justo antes de grabar o entregar):
+```bash
+npx supabase db reset --remote          # borra los datos de la nube y reaplica migraciones + seed
+                                        # (la línea "Target:" debe nombrar tu proyecto)
+cd api && SUPABASE_URL=… SUPABASE_ANON_KEY=… DATABASE_URL='…:5432/…' uv run python scripts/seed_documents.py
+```
+No repitas `db push --include-seed` después: el reset ya carga el seed.
 
 ## 2. API en Vercel
 
