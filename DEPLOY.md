@@ -17,9 +17,12 @@ Todo en planes gratuitos: Supabase Free, Vercel Hobby y Groq (LLM). La API no ne
    ```bash
    npx supabase login
    npx supabase link --project-ref <PROJECT_REF>        # pide la contraseña de la base de datos
-   npx supabase db push --dry-run                       # debe listar las 3 migraciones
-   npx supabase db push --include-seed                  # migraciones + bucket + RLS + despacho y usuario demo
+   npx supabase db push --remote --dry-run              # debe listar las 3 migraciones
+   npx supabase db push --remote --include-seed         # migraciones + bucket + RLS + despacho y usuario demo
    ```
+   Con el CLI 3.x, `db push` y `db reset` apuntan al Supabase **local** por defecto: sin `--remote` no
+   llega nada a la nube. Comprueba que la línea `Target:` de la salida nombra tu proyecto, no
+   `local stack (127.0.0.1:54322)`.
    La migración crea el bucket privado `documents` y sus políticas; no hay que tocar Storage a mano.
 4. Documentos de demo (usa el **session pooler, puerto 5432**: el script ejecuta la misma consulta varias
    veces y psycopg la prepara, cosa que el pooler en modo transacción no admite):
@@ -36,7 +39,7 @@ Todo en planes gratuitos: Supabase Free, Vercel Hobby y Groq (LLM). La API no ne
    (solo entra el usuario demo; un usuario nuevo no tendría despacho y vería errores 403).
 
 Las fechas de demo son relativas al día del seed: repite los pasos 3 y 4 (tras `npx supabase db reset
---linked`, que borra todo) justo antes de entregar para que los plazos sigan siendo "próximos".
+--remote`, que borra todos los datos del proyecto en la nube) justo antes de entregar para que los plazos sigan siendo "próximos".
 
 ## 2. API en Vercel
 
