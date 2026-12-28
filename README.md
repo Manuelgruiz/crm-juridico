@@ -4,8 +4,10 @@ Aplicación para que un despacho pequeño gestione **clientes, expedientes, docu
 con una IA que **lee documentos, propone plazos y responde preguntas citando el BOE**.
 Inspirada en Despachator. Todos los datos son ficticios.
 
+**Aplicación:** https://crm-juridico-web-gold.vercel.app
 **Acceso de prueba:** `demo@example.invalid` / `***REMOVED***`
 (despacho "Martín & Vega Abogados", 7 clientes, 8 expedientes, plazos y 7 documentos).
+**API:** https://crm-juridico-api-nine.vercel.app · **Código:** https://github.com/Manuelgruiz/crm-juridico
 
 ## Qué hace
 
