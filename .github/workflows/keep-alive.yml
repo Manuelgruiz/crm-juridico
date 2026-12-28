@@ -1,0 +1,37 @@
+name: Keep demo alive
+
+# Supabase's free plan pauses a project after 7 days without activity. Once a day this signs in
+# as the demo user (Auth + database) and reads deadlines through the API (Vercel + database).
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sign in as the demo user and read through the API
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          API_URL: ${{ secrets.API_URL }}
+        run: |
+          for name in SUPABASE_URL SUPABASE_ANON_KEY DEMO_EMAIL DEMO_PASSWORD API_URL; do
+            if [ -z "${!name}" ]; then echo "::error::Missing repository secret $name"; exit 1; fi
+          done
+          token=$(curl -fsS "$SUPABASE_URL/auth/v1/token?grant_type=password" \
+            -H "apikey: $SUPABASE_ANON_KEY" -H "Content-Type: application/json" \
+            -d "$(jq -n --arg e "$DEMO_EMAIL" --arg p "$DEMO_PASSWORD" '{email: $e, password: $p}')" \
+            | jq -r .access_token)
+          test -n "$token" && test "$token" != "null"
+          curl -fsS "$API_URL/api/health" > /dev/null
+          curl -fsS "$API_URL/api/deadlines?status=pending" -H "Authorization: Bearer $token" > /dev/null
+          echo "Demo is alive."
