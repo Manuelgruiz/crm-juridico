@@ -30,11 +30,13 @@ begin
     'demo@example.invalid', extensions.crypt('***REMOVED***', extensions.gen_salt('bf')), now(),
     '{"provider":"email","providers":["email"]}', '{"full_name":"Lucía Martín Ortega"}', now(), now(),
     '', '', '', ''
-  );
+  )
+  on conflict (id) do nothing;  -- a remote reset may keep auth users: re-seeding must still work
   insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
   values (gen_random_uuid(), demo_user, demo_user::text,
           jsonb_build_object('sub', demo_user::text, 'email', 'demo@example.invalid', 'email_verified', true),
-          'email', now(), now(), now());
+          'email', now(), now(), now())
+  on conflict do nothing;
 
   insert into public.firms (id, name) values (firm, 'Martín & Vega Abogados (demo)');
   insert into public.firm_members (firm_id, user_id, full_name, role)
