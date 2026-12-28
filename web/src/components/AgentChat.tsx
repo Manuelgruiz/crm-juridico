@@ -137,7 +137,8 @@ export function AgentChat({ matterId = null, suggestions }: { matterId?: string 
               }
             }}
             rows={2}
-            placeholder="Escribe tu pregunta… (Intro para enviar, Mayús+Intro para nueva línea)"
+            placeholder="Escribe tu pregunta…"
+            aria-describedby="agent-chat-hint"
             className={`${inputClass} mt-0 resize-y`}
           />
         </label>
@@ -145,6 +146,9 @@ export function AgentChat({ matterId = null, suggestions }: { matterId?: string 
           Enviar
         </button>
       </form>
+      <p id="agent-chat-hint" className="-mt-2 hidden text-xs text-ink-500 md:block">
+        Intro para enviar · Mayús + Intro para una nueva línea
+      </p>
     </div>
   );
 }

@@ -72,7 +72,35 @@ async function ClientsResults({ searchParams }: { searchParams: Search }) {
 
 function ClientsTable({ clients }: { clients: Client[] }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-ink-200 bg-white shadow-card">
+    <>
+      {/* Phones: one card per client instead of a table that would cut columns. */}
+      <ul className="space-y-3 md:hidden">
+        {clients.map((c) => (
+          <li key={c.id} className="relative rounded-2xl border border-ink-200 bg-white p-4 shadow-card">
+            <Link
+              href={`/clientes/${c.id}`}
+              className="font-semibold text-ink-900 after:absolute after:inset-0 hover:text-gold-link"
+            >
+              {c.full_name}
+            </Link>
+            <p className="mt-1 text-sm text-ink-600">
+              {kindLabels[c.kind]}
+              {c.tax_id ? ` · ${c.tax_id}` : ""}
+            </p>
+            {(c.email || c.phone) && (
+              <p className="mt-1 truncate text-sm text-ink-600">{[c.phone, c.email].filter(Boolean).join(" · ")}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <ClientsGrid clients={clients} />
+    </>
+  );
+}
+
+function ClientsGrid({ clients }: { clients: Client[] }) {
+  return (
+    <div className="hidden overflow-x-auto rounded-2xl border border-ink-200 bg-white shadow-card md:block">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Clientes del despacho</caption>
         <thead className="border-b border-ink-200 bg-paper-2/60 font-label text-xs tracking-wider text-ink-600 uppercase">
