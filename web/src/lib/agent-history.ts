@@ -14,6 +14,13 @@ export type AgentHistoryEntry = {
   result: unknown;
 };
 
+/** Readable fallback when a row carries no summary (rows written before summaries existed). */
+const toolSummary: Record<string, string> = {
+  create_deadline: "Crear un plazo",
+  mark_deadline_done: "Marcar un plazo como hecho",
+  update_matter_status: "Cambiar el estado del expediente",
+};
+
 const outcomeOf: Record<string, AgentOutcome> = {
   executed: "confirmed",
   confirmed: "confirmed",
@@ -35,12 +42,26 @@ export function buildAgentHistory(actions: AgentAction[]): AgentHistoryEntry[] {
 
   for (const p of actions) {
     if (p.proposal_id) continue;
-    const d = decisions.get(p.id) ?? null;
     seen.add(p.id);
+    const d = decisions.get(p.id) ?? null;
+    if (!d && p.status !== "proposed") {
+      // Executed directly (older rows): the row itself is the decision.
+      entries.push({
+        id: p.id,
+        tool: p.tool,
+        summary: summaryOf(p),
+        outcome: outcomeOf[p.status] ?? "pending",
+        proposedAt: null,
+        decidedAt: p.created_at,
+        decidedBy: p.user_name ?? null,
+        result: p.result ?? null,
+      });
+      continue;
+    }
     entries.push({
       id: p.id,
       tool: p.tool,
-      summary: p.summary,
+      summary: summaryOf(p),
       outcome: d ? (outcomeOf[d.status] ?? "pending") : "pending",
       proposedAt: p.created_at,
       decidedAt: d?.created_at ?? null,
@@ -55,7 +76,7 @@ export function buildAgentHistory(actions: AgentAction[]): AgentHistoryEntry[] {
     entries.push({
       id: proposalId,
       tool: d.tool,
-      summary: d.summary,
+      summary: summaryOf(d),
       outcome: outcomeOf[d.status] ?? "pending",
       proposedAt: null,
       decidedAt: d.created_at,
@@ -66,4 +87,8 @@ export function buildAgentHistory(actions: AgentAction[]): AgentHistoryEntry[] {
 
   const when = (e: AgentHistoryEntry) => e.proposedAt ?? e.decidedAt ?? "";
   return entries.sort((a, b) => when(b).localeCompare(when(a)));
+}
+
+function summaryOf(a: AgentAction): string {
+  return a.summary?.trim() || toolSummary[a.tool] || a.tool;
 }

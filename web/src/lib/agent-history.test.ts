@@ -58,6 +58,21 @@ describe("buildAgentHistory", () => {
     ]);
   });
 
+  it("shows a row the assistant executed directly with its own outcome and a readable summary", () => {
+    const history = buildAgentHistory([
+      action({ id: "old", status: "executed", summary: "", tool: "create_deadline", user_name: "Lucía Martín Ortega" }),
+    ]);
+    expect(history).toEqual([
+      expect.objectContaining({
+        id: "old",
+        outcome: "confirmed",
+        summary: "Crear un plazo",
+        decidedBy: "Lucía Martín Ortega",
+        decidedAt: "2027-01-01T10:00:00Z",
+      }),
+    ]);
+  });
+
   it("returns an empty list when the assistant never proposed anything", () => {
     expect(buildAgentHistory([])).toEqual([]);
   });
