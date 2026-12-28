@@ -4,6 +4,7 @@ Requires local Postgres binaries (initdb, pg_ctl). Tests that use `db_url` are s
 when they are missing.
 """
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -31,6 +32,9 @@ USER_NO_FIRM = "cccccccc-0000-0000-0000-000000000003"
 @pytest.fixture(scope="session")
 def db_url():
     if not shutil.which("initdb"):
+        # In CI a missing Postgres must fail, never silently skip the database tests.
+        if os.environ.get("CI"):
+            pytest.fail("Postgres binaries (initdb, pg_ctl) not found on PATH in CI")
         pytest.skip("local Postgres binaries not available")
     tmp = Path(tempfile.mkdtemp())
     data = tmp / "data"
