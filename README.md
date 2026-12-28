@@ -9,8 +9,8 @@
 Clientes, expedientes, documentos y plazos de un despacho, con una IA que **lee notificaciones,
 propone plazos y cita el BOE**. Prueba técnica para Derecho Virtual · datos ficticios.
 
-| 🌐 [**Abrir la demo**](https://crm-juridico-web-gold.vercel.app) | 👤 `demo@example.invalid` | 🔑 `***REMOVED***` |
-|---|---|---|
+| 🌐 [**Abrir la demo**](https://crm-juridico-web-gold.vercel.app) | 🔑 Usuario y contraseña de prueba: en el correo de entrega |
+|---|---|
 
 ## ✨ Qué hace
 

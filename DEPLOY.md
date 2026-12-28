@@ -84,7 +84,7 @@ Necesita estos 5 *repository secrets* (GitHub → Settings → Secrets and varia
 |---|---|
 | `SUPABASE_URL` | `https://<PROJECT_REF>.supabase.co` |
 | `SUPABASE_ANON_KEY` | publishable key |
-| `DEMO_EMAIL` | `demo@example.invalid` |
+| `DEMO_EMAIL` | email del usuario demo (no está en el repositorio) |
 | `DEMO_PASSWORD` | contraseña del usuario demo |
 | `API_URL` | `https://<api>.vercel.app` |
 

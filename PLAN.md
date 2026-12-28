@@ -57,7 +57,7 @@ uv run python scripts/seed_documents.py   # sube los PDFs ficticios de demo
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-Usuario demo: `demo@example.invalid` / `***REMOVED***`. `npx supabase db reset` vuelve al estado inicial
+Usuario demo: las credenciales no están en el repositorio (variables `DEMO_EMAIL` / `DEMO_PASSWORD`). `npx supabase db reset` vuelve al estado inicial
 (después, repetir `seed_documents.py`).
 
 ## Comprobaciones
