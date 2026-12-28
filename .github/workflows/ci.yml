@@ -4,13 +4,16 @@ on:
   push:
     branches: [main, "feat/**"]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep every run on main; cancel superseded runs on feature branches.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   web:
@@ -33,7 +36,7 @@ jobs:
       - run: npm test
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
-      # Builds the app and runs it against e2e/mock-server.mjs: no secrets or network services needed.
+      # Builds the app (downloads Google Fonts) and runs it against e2e/mock-server.mjs: no secrets needed.
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -49,10 +52,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
       - name: Put the runner's Postgres binaries on PATH (initdb, pg_ctl)
-        run: echo "$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" >> "$GITHUB_PATH"
+        shell: bash
+        # Fail here rather than let the database tests skip silently when Postgres is missing.
+        run: |
+          dir=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+          test -x "$dir/initdb"
+          echo "$dir" >> "$GITHUB_PATH"
       - name: API tests
         working-directory: api
-        run: uv run pytest -q
+        run: uv run --locked pytest -q
       - name: Migrations and Row Level Security isolation
         run: ./supabase/tests/run.sh
