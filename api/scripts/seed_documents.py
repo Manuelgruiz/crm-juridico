@@ -9,12 +9,16 @@ and registers it in public.documents. All content is fictitious.
 
 import os
 import sys
+from pathlib import Path
 import uuid
 from datetime import date, timedelta
 from urllib.parse import quote
 
 import httpx
 import psycopg
+
+# Run as `uv run python scripts/seed_documents.py` from api/: make the `app` package importable.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.services.deadlines_calc import Calendar
 from app.services.documents import safe_file_name
