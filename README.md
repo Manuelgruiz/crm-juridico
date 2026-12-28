@@ -32,23 +32,127 @@ Inspirada en Despachator. Todos los datos son ficticios.
   con su enlace oficial.
 - **Solo se propone un plazo si su fecha aparece en el documento.** Las fechas las detecta el código.
 
-## Cómo está organizado
+## Arquitectura
 
-```
-web/        Next.js 16 (interfaz)          ──Bearer JWT──▶  api/  FastAPI (Python 3.12)
-api/app/    routers/ → services/ ← agent (las herramientas del asistente llaman a los mismos servicios)
-supabase/   migraciones, RLS, seed           Postgres + Auth + Storage (Supabase)
-odd/        especificación y registro de decisiones del desarrollo
+```mermaid
+flowchart LR
+    abogado(["👩‍⚖️ Abogado<br/>navegador"])
+
+    subgraph vercel["Vercel · región fra1 (Frankfurt)"]
+        web["<b>web/</b> Next.js 16<br/>pantallas y Server Actions"]
+        api["<b>api/</b> FastAPI · Python 3.13<br/>routers → services ← agente"]
+    end
+
+    subgraph supa["Supabase · Frankfurt"]
+        auth["Auth<br/>login, JWT ES256"]
+        db[("Postgres<br/>RLS por despacho")]
+        storage[("Storage<br/>bucket privado")]
+    end
+
+    llm["LLM compatible OpenAI<br/>Groq gpt-oss-20b (prod)<br/>LM Studio (local)"]
+    boe["BOE<br/>datos abiertos"]
+    gha["GitHub Actions<br/>CI + keep-alive"]
+
+    abogado -->|usa la app| web
+    abogado -.->|"sube / abre archivos<br/>(URL firmada)"| storage
+    web -->|login| auth
+    web -->|"REST + Bearer JWT"| api
+    api -->|"verifica el JWT (JWKS)"| auth
+    api -->|"SQL como el usuario<br/>(set local role)"| db
+    api -->|firma URLs, descarga PDF| storage
+    api -->|"lee documentos,<br/>llamadas a herramientas"| llm
+    api -->|texto vigente de artículos| boe
+    gha -->|"tests · ping programado"| api
 ```
 
 - **Aislamiento entre despachos en la base de datos (RLS).** La API abre cada petición como el usuario
   (`set local role authenticated` y sus claims), así que ni un error en una consulta ni el agente pueden
-  ver datos de otro despacho. Hay un test que lo demuestra.
+  ver datos de otro despacho. Hay un test que lo demuestra. La API no usa la `service_role` key.
 - **Archivos privados.** Se suben directamente a Storage con URL firmada, en una carpeta por despacho, y
   se abren con enlaces que caducan en 5 minutos.
 - **IA sin coste y sin dependencia de un proveedor.** Un único cliente compatible con la API de OpenAI:
-  en local, **gpt-oss-20b en LM Studio** (los datos no salen del equipo, que es la opción razonable para
-  el secreto profesional); en remoto, el plan gratuito de Gemini o Groq cambiando tres variables de entorno.
+  en local, **gpt-oss-20b en LM Studio** (los datos no salen del equipo, la opción razonable para el
+  secreto profesional); en producción, el mismo modelo en el plan gratuito de **Groq**, cambiando tres
+  variables de entorno.
+
+### Leer una notificación y proponer el plazo
+
+```mermaid
+sequenceDiagram
+    actor A as Abogado
+    participant W as Web
+    participant API as API
+    participant S as Storage
+    participant M as LLM
+    participant C as Calendario procesal
+
+    A->>W: "Leer con IA"
+    W->>API: POST /api/documents/{id}/read
+    API->>S: descarga el PDF (con el token del usuario)
+    API->>API: extrae el texto · detecta fechas dd/mm/aaaa · detecta citas "art. 818.2 LEC"
+    API->>M: texto + fechas detectadas
+    M-->>API: tipo, resumen, partes, notificación y "10 días hábiles"
+    API->>C: calcular(15/12/2026, 10, días hábiles)
+    C-->>API: vence 04/01/2027 · día de gracia 05/01 · reglas aplicadas
+    API-->>W: lectura + plazo propuesto + citas con enlace al BOE
+    A->>W: "Añadir plazo" (lo revisa y confirma)
+    W->>API: POST /api/deadlines
+```
+
+El modelo **extrae**; el código **calcula** y solo propone el plazo si la fecha de notificación aparece
+de verdad en el documento.
+
+### El asistente: consulta solo, escribe con permiso
+
+```mermaid
+flowchart TD
+    q["Pregunta del abogado"] --> llm{"LLM decide<br/>(máx. 6 pasos)"}
+    llm -->|herramienta de lectura| read["buscar clientes / expedientes<br/>ver expediente · listar plazos<br/>calcular plazo · artículo del BOE"]
+    read -->|"se ejecuta al momento<br/>y queda en el registro"| llm
+    llm -->|herramienta de escritura| prop["crear plazo · marcar hecho<br/>cambiar estado del expediente"]
+    prop --> pend["📝 PROPUESTA<br/>no se ejecuta"]
+    llm -->|respuesta final| r["Respuesta + tarjetas de propuesta"]
+    pend --> r
+    r --> d{"El abogado"}
+    d -->|Confirmar| ok["✅ se ejecuta con los mismos<br/>servicios y permisos (RLS)"]
+    d -->|Descartar| ko["❌ rechazada"]
+```
+
+Cada propuesta y cada decisión es una fila nueva en `agent_actions` (quién, qué y cuándo): un registro
+de solo inserción en el que una propuesta solo se puede decidir una vez.
+
+### Modelo de datos
+
+```mermaid
+erDiagram
+    firms ||--o{ firm_members : "tiene"
+    firms ||--o{ clients : "tiene"
+    clients ||--o{ matters : "tiene"
+    clients ||--o{ documents : "ficha del cliente"
+    matters |o--o{ documents : "del expediente"
+    matters ||--o{ deadlines : "plazos, tareas, vistas"
+    documents |o--o{ deadlines : "origen del plazo"
+    matters |o--o{ agent_actions : "historial del asistente"
+    agent_actions |o--o| agent_actions : "decisión de una propuesta"
+
+    clients { text full_name  text tax_id  text kind }
+    matters { text reference  text title  text area  text status }
+    documents { text name  text storage_path  jsonb ai_reading }
+    deadlines { text kind  date due_on  date notified_on  text status }
+    agent_actions { text tool  jsonb arguments  text status  uuid proposal_id }
+```
+
+Todas las tablas llevan `firm_id` y políticas RLS; las claves foráneas compuestas impiden, por ejemplo,
+colgar un expediente de un cliente de otro despacho.
+
+### Código
+
+```
+web/        Next.js 16: pantallas, Server Actions, tests (Vitest y Playwright)
+api/app/    routers/ → services/ (clientes, expedientes, documentos, plazos, lectura, BOE) ← services/agent.py
+supabase/   migraciones, RLS, seed y test de aislamiento
+odd/        especificación, tareas y registro de decisiones y evidencias del desarrollo
+```
 
 ## Herramientas de IA usadas para desarrollar
 
@@ -57,7 +161,7 @@ odd/        especificación y registro de decisiones del desarrollo
   coordinadas por mensajes y con un contrato de API compartido.
 - Un flujo con especificación (`odd/tasks/crm-juridico.md`): requisitos citados literalmente, tareas,
   y un registro de decisiones y evidencias.
-- **Tests primero** en el backend (102 tests). Encontraron errores reales: un 500 en vez de 401, rutas
+- **Tests primero** en el backend (112 tests). Encontraron errores reales: un 500 en vez de 401, rutas
   de Storage con tildes, un modelo que "perdía" plazos con salida JSON forzada…
 - Yo dirigí el producto, las decisiones (stack gratuito, IA local, fuentes del BOE) y revisé cada paso.
 
@@ -73,7 +177,9 @@ uv run uvicorn app.main:app --port 8000
 cd ../web && npm install && npm run dev    # ver web/README.md
 ```
 
-Comprobaciones: `cd api && uv run pytest` (102 tests) y `./supabase/tests/run.sh` (aislamiento RLS).
+Despliegue en Vercel + Supabase cloud: [`DEPLOY.md`](DEPLOY.md).
+
+Comprobaciones: `cd api && uv run pytest` (112 tests) y `./supabase/tests/run.sh` (aislamiento RLS).
 
 ## Limitaciones y qué haría con más tiempo
 
