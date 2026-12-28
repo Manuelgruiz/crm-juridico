@@ -21,6 +21,27 @@ npm run dev                  # http://localhost:3000
 
 The API (`../api`) must be running at `API_URL` for the home page to verify the session.
 
+## Deploy on Vercel
+
+The API and the Supabase project come first (see `../DEPLOY.md`). Then create a second Vercel
+project from the same repository:
+
+1. **Root Directory:** `web` (Next.js is detected automatically).
+2. **Environment variables, before the first build:**
+
+   | Variable | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable key (`sb_publishable_…`) |
+   | `API_URL` | Production URL of the API project, without a trailing slash |
+
+   The Content Security Policy is fixed at build time from `NEXT_PUBLIC_SUPABASE_URL`: if it is
+   missing, the build warns and browser uploads to Storage are blocked. `NEXT_PUBLIC_*` values are
+   inlined at build time, so **redeploy after changing any of them**.
+3. **After the first deploy:** set the web URL in the API's `CORS_ORIGINS` (a JSON list) and in
+   Supabase *Authentication → URL Configuration* (Site URL and Redirect URLs).
+4. **Check:** sign in with the demo user, open a client, and read a document with the AI.
+
 ## How it is organised
 
 - `src/proxy.ts`: refreshes the Supabase session cookies and sends signed-out visitors to `/login`.
