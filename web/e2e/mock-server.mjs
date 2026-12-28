@@ -35,6 +35,13 @@ const clients = [
 const matters = [
   { id: randomUUID(), client_id: clients[0].id, client_name: clients[0].full_name, reference: "2027/0001", title: "Reclamación de cantidad por impago de alquiler", area: "civil", status: "open", court: "Juzgado de Primera Instancia n.º 3 de Madrid", case_number: "123/2027", opposing_party: "Inmobiliaria Sol S.A.", description: "Impago de 4 mensualidades.", opened_on: "2027-01-08", updated_at: now() },
 ];
+// Assistant audit rows: a proposal confirmed by a lawyer and one still pending.
+const agentActions = [
+  { id: "p-1", tool: "create_deadline", arguments: {}, status: "proposed", summary: "Crear «Aportar facturas originales» con vencimiento 05/01/2027 en 2027/0001", matter_id: matters[0].id, proposal_id: null, result: null, created_at: "2027-01-02T09:00:00Z" },
+  { id: "d-1", tool: "create_deadline", arguments: {}, status: "executed", summary: "Crear «Aportar facturas originales» con vencimiento 05/01/2027 en 2027/0001", matter_id: matters[0].id, proposal_id: "p-1", result: { id: "dl-1" }, created_at: "2027-01-02T09:03:00Z", user_id: user.id, user_name: "Lucía Martín" },
+  { id: "p-2", tool: "update_matter_status", arguments: {}, status: "proposed", summary: "Cambiar el estado de 2027/0001 a «En pausa»", matter_id: matters[0].id, proposal_id: null, result: null, created_at: "2027-01-03T10:00:00Z" },
+];
+
 const fold = (s) => (s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const send = (res, status, body) => {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -91,6 +98,10 @@ const server = createServer(async (req, res) => {
     if (!x) return send(res, 404, { detail: "Matter not found" });
     if (req.method === "PATCH") Object.assign(x, body, { updated_at: now() });
     return send(res, 200, x);
+  }
+  if (p === "/api/agent/actions") {
+    const id = url.searchParams.get("matter_id");
+    return send(res, 200, agentActions.filter((a) => !id || a.matter_id === id));
   }
   if (p === "/api/deadlines" || p === "/api/documents") return send(res, 200, []);
   send(res, 404, { detail: "Not Found" });

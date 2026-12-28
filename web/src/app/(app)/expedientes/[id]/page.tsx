@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AgentChat } from "@/components/AgentChat";
+import { AgentHistory } from "@/components/AgentHistory";
 import { RelatedDeadlines } from "@/components/RelatedDeadlines";
 import { RelatedDocuments } from "@/components/RelatedDocuments";
 import { BackLink, Card, ListSkeleton, Notice, StatusBadge } from "@/components/ui";
@@ -114,6 +115,7 @@ async function MatterDetail({ params, searchParams }: { params: Params; searchPa
           ]}
         />
       </Card>
+      <AgentHistory matterId={matter.id} />
     </>
   );
 }

@@ -64,6 +64,15 @@ test.describe("signed in", () => {
     await expect(page.getByText("Abierto").filter({ visible: true }).first()).toBeInViewport();
   });
 
+  test("a matter shows what the assistant proposed and who decided", async ({ page }) => {
+    await page.goto("/expedientes");
+    await page.getByRole("link", { name: /Reclamación de cantidad/ }).filter({ visible: true }).first().click();
+    const history = page.locator("section, div").filter({ has: page.getByRole("heading", { name: "Historial del asistente" }) }).last();
+    await expect(history.getByText("Pendiente de decidir")).toBeVisible();
+    await expect(history.getByText("Cambiar el estado de 2027/0001 a «En pausa»")).toBeVisible();
+    await expect(history.getByText(/Confirmado por Lucía Martín el/)).toBeVisible();
+  });
+
   test("signing out ends the session", async ({ page }) => {
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await expect(page).toHaveURL("/login");

@@ -196,8 +196,17 @@ function ProposalCard({ action, onDecided }: { action: AgentAction; onDecided: (
         </p>
       )}
       {decided ? (
-        <p role="status" className={`mt-3 text-sm font-semibold ${action.status === "executed" ? "text-forest" : "text-ink-500"}`}>
-          {action.status === "executed" ? "Confirmado y guardado." : "Descartado."}
+        <p
+          role="status"
+          className={`mt-3 text-sm font-semibold ${
+            action.status === "failed" ? "text-danger" : action.status === "rejected" ? "text-ink-500" : "text-forest"
+          }`}
+        >
+          {action.status === "failed"
+            ? "No se pudo aplicar."
+            : action.status === "rejected"
+              ? "Descartado."
+              : "Confirmado y guardado."}
         </p>
       ) : (
         <div className="mt-3 flex flex-wrap gap-3">

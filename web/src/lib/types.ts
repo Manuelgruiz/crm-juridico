@@ -204,7 +204,7 @@ export type LegalArticle = {
   url: string;
 };
 
-export type AgentActionStatus = "proposed" | "executed" | "rejected";
+export type AgentActionStatus = "proposed" | "confirmed" | "executed" | "rejected" | "failed";
 
 export type AgentAction = {
   id: string;
@@ -216,6 +216,9 @@ export type AgentAction = {
   proposal_id: string | null;
   result: unknown;
   created_at: string;
+  /** Who made a decision; optional until the API exposes it. */
+  user_id?: string | null;
+  user_name?: string | null;
 };
 
 export type AgentTraceStep = { tool: string; arguments: Record<string, unknown>; ok: boolean };
