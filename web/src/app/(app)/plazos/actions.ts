@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiFetch, describeApiError } from "@/lib/api";
+import { safeRevalidatePath } from "@/lib/safe-url";
 import type { Deadline, DeadlineCalculation, DeadlineUnit } from "@/lib/types";
 
 export type CalculatorInput = {
@@ -91,10 +92,10 @@ export async function saveDeadline(_prev: SaveDeadlineState, formData: FormData)
 export async function setDeadlineStatus(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const status = formData.get("status") === "done" ? "done" : "pending";
-  const back = String(formData.get("back") ?? "/");
+  const back = safeRevalidatePath(String(formData.get("back") ?? "/"));
   await apiFetch<Deadline>(`/api/deadlines/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
   });
-  revalidatePath(back.startsWith("/") ? back : "/");
+  revalidatePath(back);
 }
