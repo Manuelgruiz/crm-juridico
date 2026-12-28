@@ -1,5 +1,7 @@
 -- Demo data. Every person, company and case here is fictitious.
--- Demo login: demo@example.invalid / ***REMOVED***
+-- The demo user is created with a placeholder email and an unusable random password; real demo
+-- credentials are never stored in the repository: api/scripts/seed_documents.py sets them from
+-- DEMO_EMAIL / DEMO_PASSWORD.
 -- Dates are relative to the day the seed runs so the demo always shows upcoming deadlines,
 -- and are moved to business days (no weekends, fixed national holidays, 24/31 Dec or August).
 -- Movable feasts (Easter) are not handled here: avoid seeding during Holy Week.
@@ -27,7 +29,7 @@ begin
     confirmation_token, email_change, email_change_token_new, recovery_token
   ) values (
     '00000000-0000-0000-0000-000000000000', demo_user, 'authenticated', 'authenticated',
-    'demo@example.invalid', extensions.crypt('***REMOVED***', extensions.gen_salt('bf')), now(),
+    'demo@example.invalid', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')), now(),
     '{"provider":"email","providers":["email"]}', '{"full_name":"Lucía Martín Ortega"}', now(), now(),
     '', '', '', ''
   )

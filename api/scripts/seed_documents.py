@@ -1,10 +1,13 @@
-"""Uploads fictitious demo documents for the demo firm (run after `supabase db reset`).
+"""Sets the demo user's credentials and uploads fictitious demo documents (run after the seed).
 
-Usage (values from `npx supabase status -o env`):
-    SUPABASE_URL=... SUPABASE_ANON_KEY=... DATABASE_URL=... uv run python scripts/seed_documents.py
+Usage:
+    SUPABASE_URL=... SUPABASE_ANON_KEY=... DATABASE_URL=... \
+    DEMO_EMAIL=... DEMO_PASSWORD=... uv run python scripts/seed_documents.py
 
-It signs in as the demo user, uploads each PDF through Storage (so Storage RLS applies)
-and registers it in public.documents. All content is fictitious.
+supabase/seed.sql creates the demo user with a placeholder email and an unusable password, so
+no credentials live in the repository. This script gives that user DEMO_EMAIL / DEMO_PASSWORD
+(hashed with bcrypt inside Postgres), signs in as it, uploads each PDF through Storage (so
+Storage RLS applies) and registers it in public.documents. All content is fictitious.
 """
 
 import os
@@ -23,8 +26,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.services.deadlines_calc import Calendar
 from app.services.documents import safe_file_name
 
-DEMO_EMAIL = "demo@example.invalid"
-DEMO_PASSWORD = "***REMOVED***"
 FIRM = "f1f1f1f1-0000-4000-8000-000000000001"
 DEMO_USER = "d0d0d0d0-0000-4000-8000-000000000001"
 
@@ -125,11 +126,40 @@ DOCUMENTS = [
 ]
 
 
+def set_demo_credentials(database_url: str, email: str, password: str) -> None:
+    """Gives the seeded demo user its login. The password is hashed by Postgres, never stored here."""
+    with psycopg.connect(database_url) as conn:
+        updated = conn.execute(
+            """
+            update auth.users
+            set email = %(email)s,
+                encrypted_password = extensions.crypt(%(password)s, extensions.gen_salt('bf')),
+                email_confirmed_at = coalesce(email_confirmed_at, now()),
+                updated_at = now()
+            where id = %(id)s
+            """,
+            {"email": email, "password": password, "id": DEMO_USER},
+        ).rowcount
+        if updated != 1:
+            sys.exit("Demo user not found: run the seed (supabase db reset) first.")
+        conn.execute(
+            "update auth.identities set identity_data = identity_data || jsonb_build_object('email', %s::text) "
+            "where user_id = %s and provider = 'email'",
+            (email, DEMO_USER),
+        )
+
+
 def main() -> None:
-    supabase_url, anon_key, database_url = (os.environ[k] for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "DATABASE_URL"))
+    names = ("SUPABASE_URL", "SUPABASE_ANON_KEY", "DATABASE_URL", "DEMO_EMAIL", "DEMO_PASSWORD")
+    missing = [name for name in names if not os.environ.get(name)]
+    if missing:
+        sys.exit(f"Missing environment variables: {', '.join(missing)}")
+    supabase_url, anon_key, database_url, demo_email, demo_password = (os.environ[name] for name in names)
+
+    set_demo_credentials(database_url, demo_email, demo_password)
     session = httpx.post(
         f"{supabase_url}/auth/v1/token?grant_type=password",
-        json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD},
+        json={"email": demo_email, "password": demo_password},
         headers={"apikey": anon_key},
         timeout=10,
     )
