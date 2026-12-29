@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AgentChat } from "@/components/AgentChat";
 import { AgentHistory } from "@/components/AgentHistory";
+import { DraftCard } from "@/components/DraftCard";
 import { RelatedDeadlines } from "@/components/RelatedDeadlines";
 import { RelatedDocuments } from "@/components/RelatedDocuments";
 import { BackLink, Card, ListSkeleton, Notice, StatusBadge } from "@/components/ui";
@@ -115,6 +116,7 @@ async function MatterDetail({ params, searchParams }: { params: Params; searchPa
           ]}
         />
       </Card>
+      <DraftCard matterId={matter.id} clientId={matter.client_id} />
       <AgentHistory matterId={matter.id} />
     </>
   );

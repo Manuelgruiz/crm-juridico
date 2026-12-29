@@ -47,6 +47,7 @@ const knownErrors: Record<string, string> = {
   "Unsupported file type for reading": "La IA solo puede leer documentos PDF o de texto.",
   "Unknown law": "No reconocemos esa ley.",
   "AI assistant failed": "El asistente no pudo responder. Inténtalo de nuevo.",
+  "AI drafting failed": "La IA no pudo redactar el borrador. Inténtalo de nuevo.",
   "Action already decided": "Esa propuesta ya estaba confirmada o descartada.",
   "Action not found": "No se encontró la propuesta.",
   "Article not found": "No encontramos ese artículo en la ley.",

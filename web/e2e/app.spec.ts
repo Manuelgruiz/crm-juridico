@@ -73,6 +73,24 @@ test.describe("signed in", () => {
     await expect(history.getByText(/Confirmado por Lucía Martín el/)).toBeVisible();
   });
 
+  test("drafts a writing from a matter and saves it as a document", async ({ page }) => {
+    await page.goto("/expedientes");
+    await page.getByRole("link", { name: /Reclamación de cantidad/ }).filter({ visible: true }).first().click();
+    await expect(page.getByRole("heading", { name: "Redactar escrito" })).toBeVisible();
+    await page.getByRole("button", { name: "Impugnar la oposición al monitorio" }).click();
+    await page.getByRole("button", { name: "Redactar borrador" }).click();
+
+    await expect(page.getByLabel("Título del borrador")).toHaveValue("Escrito: Impugnar la oposición al monitorio");
+    await expect(page.getByLabel("Texto del borrador")).toHaveValue(/María López García, en el procedimiento 123\/2027/);
+    await expect(page.getByRole("button", { name: /art\. 133 LEC/ })).toBeVisible();
+    await expect(page.getByText("El borrador cita «art. 9999 de la LEC», que no existe en el BOE: revísalo.")).toBeVisible();
+
+    await page.getByLabel("Texto del borrador").fill("AL JUZGADO\n\nTexto revisado por el abogado.");
+    await page.getByRole("button", { name: "Guardar en el expediente" }).click();
+    await expect(page.getByText("Guardado en el expediente como «Escrito Impugnar la oposicion al monitorio.txt».")).toBeVisible();
+    await expect(page.getByText("Escrito Impugnar la oposicion al monitorio.txt").first()).toBeVisible();
+  });
+
   test("signing out ends the session", async ({ page }) => {
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await expect(page).toHaveURL("/login");

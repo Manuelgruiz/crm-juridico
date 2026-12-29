@@ -35,6 +35,9 @@ const clients = [
 const matters = [
   { id: randomUUID(), client_id: clients[0].id, client_name: clients[0].full_name, reference: "2027/0001", title: "Reclamación de cantidad por impago de alquiler", area: "civil", status: "open", court: "Juzgado de Primera Instancia n.º 3 de Madrid", case_number: "123/2027", opposing_party: "Inmobiliaria Sol S.A.", description: "Impago de 4 mensualidades.", opened_on: "2027-01-08", updated_at: now() },
 ];
+const documents = [];
+const uploads = new Set();
+
 // Assistant audit rows: a proposal confirmed by a lawyer and one still pending.
 const agentActions = [
   { id: "p-1", tool: "create_deadline", arguments: {}, status: "proposed", summary: "Crear «Aportar facturas originales» con vencimiento 05/01/2027 en 2027/0001", matter_id: matters[0].id, proposal_id: null, result: null, created_at: "2027-01-02T09:00:00Z" },
@@ -52,7 +55,11 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, BASE);
   let raw = "";
   for await (const c of req) raw += c;
-  const body = raw ? JSON.parse(raw) : {};
+  // Storage uploads send the raw file; only JSON requests carry a parsed body.
+  let body = {};
+  if (raw && (req.headers["content-type"] ?? "").includes("application/json")) {
+    try { body = JSON.parse(raw); } catch { return send(res, 400, { detail: "Invalid JSON" }); }
+  }
   const p = url.pathname;
 
   if (p === "/auth/v1/.well-known/jwks.json") return send(res, 200, { keys: [jwk] });
@@ -66,6 +73,15 @@ const server = createServer(async (req, res) => {
   if (p === "/auth/v1/logout") { res.writeHead(204); return res.end(); }
   if (p === "/api/health") return send(res, 200, { status: "ok" });
 
+  // Signed uploads come straight from the browser, so (like Supabase Storage) answer with CORS headers.
+  const upload = p.match(/^\/storage\/v1\/object\/upload\/sign\/documents\/(.+)$/);
+  if (upload) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "PUT, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "content-type, x-upsert");
+    if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+    if (req.method === "PUT") { uploads.add(decodeURIComponent(upload[1])); return send(res, 200, { Key: upload[1] }); }
+  }
   if (!req.headers.authorization?.startsWith("Bearer ")) return send(res, 401, { detail: "Not authenticated" });
   if (p === "/api/me") return send(res, 200, { id: user.id, email: user.email });
   if (p === "/api/clients" && req.method === "GET") {
@@ -103,7 +119,36 @@ const server = createServer(async (req, res) => {
     const id = url.searchParams.get("matter_id");
     return send(res, 200, agentActions.filter((a) => !id || a.matter_id === id));
   }
-  if (p === "/api/deadlines" || p === "/api/documents") return send(res, 200, []);
+  if (p === "/api/documents/uploads" && req.method === "POST") {
+    const path = `${body.client_id}/${randomUUID()}/${body.file_name}`;
+    return send(res, 201, { storage_path: path, upload_url: `${BASE}/storage/v1/object/upload/sign/documents/${encodeURIComponent(path)}?token=t` });
+  }
+  if (p === "/api/documents" && req.method === "POST") {
+    if (!uploads.has(body.storage_path)) return send(res, 409, { detail: "File has not been uploaded" });
+    const c = clients.find((x) => x.id === body.client_id);
+    const m = matters.find((x) => x.id === body.matter_id);
+    const d = { id: randomUUID(), client_id: body.client_id, client_name: c?.full_name ?? "", matter_id: body.matter_id ?? null, matter_reference: m?.reference ?? null, matter_title: m?.title ?? null, name: body.name, storage_path: body.storage_path, mime_type: "text/plain", size_bytes: 100, ai_reading: null, created_at: now() };
+    documents.push(d);
+    return send(res, 201, d);
+  }
+  if (p === "/api/documents" && req.method === "GET") {
+    const id = url.searchParams.get("matter_id");
+    return send(res, 200, documents.filter((d) => !id || d.matter_id === id));
+  }
+  const draft = p.match(/^\/api\/matters\/([^/]+)\/drafts$/);
+  if (draft && req.method === "POST") {
+    const m = matters.find((x) => x.id === draft[1]);
+    if (!m) return send(res, 404, { detail: "Matter not found" });
+    if (!body.purpose || body.purpose.length < 3) return send(res, 422, { detail: [{ msg: "purpose too short" }] });
+    return send(res, 200, {
+      kind: body.kind,
+      title: `Escrito: ${body.purpose}`,
+      body: `AL JUZGADO\n\n${m.client_name}, en el procedimiento ${m.case_number}, ${body.purpose.toLowerCase()}, conforme al artículo 133 de la LEC.\n\n[FIRMA]`,
+      citations: [{ law: "LEC", article: "133", label: "art. 133 LEC", url: "https://www.boe.es/buscar/act.php?id=BOE-A-2000-323#a133" }],
+      warnings: ["El borrador cita «art. 9999 de la LEC», que no existe en el BOE: revísalo."],
+    });
+  }
+  if (p === "/api/deadlines") return send(res, 200, []);
   send(res, 404, { detail: "Not Found" });
 });
 

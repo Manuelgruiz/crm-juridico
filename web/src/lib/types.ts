@@ -237,3 +237,32 @@ export const agentToolLabels: Record<string, string> = {
   mark_deadline_done: "plazo hecho (propuesta)",
   update_matter_status: "estado del expediente (propuesta)",
 };
+
+export type DraftKind = "escrito" | "correo_cliente" | "correo_contraria";
+
+export const draftKindLabels: Record<DraftKind, string> = {
+  escrito: "Escrito procesal",
+  correo_cliente: "Correo al cliente",
+  correo_contraria: "Correo a la parte contraria",
+};
+
+export type Draft = {
+  kind: DraftKind;
+  title: string;
+  body: string;
+  citations: Citation[];
+  /** E.g. a cited article that does not exist in the BOE and was removed from the citations. */
+  warnings: string[];
+};
+
+/** A safe file name for a draft saved as a text document. */
+export function draftFileName(title: string): string {
+  const base = title
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[^A-Za-z0-9 _-]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 80);
+  return `${base || "Borrador"}.txt`;
+}
