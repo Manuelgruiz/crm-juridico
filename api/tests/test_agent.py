@@ -30,10 +30,10 @@ class ScriptedLLM:
         self.requests: list[list[dict]] = []
         self.tools: list[str] = []
 
-    def complete_json(self, system, user):
+    def complete_json(self, system, user, **kwargs):
         raise AssertionError("not used")
 
-    def chat(self, messages, tools):
+    def chat(self, messages, tools, **kwargs):
         self.requests.append(json.loads(json.dumps(messages, default=str)))
         self.tools = [t["function"]["name"] for t in tools]
         turn = self.turns.pop(0)

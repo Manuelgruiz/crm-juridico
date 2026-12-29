@@ -12,16 +12,20 @@ DRAFT = {
 }
 
 
+def as_text(reply):
+    return f"TÍTULO: {reply['title']}\n\n{reply['body']}" if isinstance(reply, dict) else reply
+
+
 class DraftLLM:
     def __init__(self, reply):
         self.reply, self.prompts, self.systems = reply, [], []
 
-    def complete_json(self, system, user):
+    def complete_text(self, system, user, **kwargs):
         self.systems.append(system)
         self.prompts.append(user)
         if isinstance(self.reply, Exception):
             raise self.reply
-        return self.reply
+        return as_text(self.reply)
 
 
 class SelectiveBoe:
@@ -175,7 +179,7 @@ def test_invalid_requests_are_rejected(case, body):
 
 @pytest.mark.parametrize(
     "reply",
-    [LLMError("down"), {"title": "Sin cuerpo"}, {"title": "", "body": "  "}],
+    [LLMError("down"), "TÍTULO: Sin cuerpo", "   "],
     ids=["provider-down", "missing-body", "empty"],
 )
 def test_failed_drafting_is_a_502_and_stores_nothing(case, seeded_db, reply):

@@ -5,9 +5,11 @@ and verifies every cited article against the BOE. Nothing is stored: the lawyer 
 draft and decides whether to save it.
 """
 
+import json
 import logging
+import re
 
-from pydantic import BaseModel, ValidationError, field_validator
+from pydantic import BaseModel
 
 from app.db import Db
 from app.errors import DomainError, NotFound
@@ -31,7 +33,8 @@ Reglas:
 - No calcules fechas: usa solo las que aparecen en los datos.
 - Cita artículos solo si son pertinentes, con la forma "art. N de la LEC" (o ET, LRJS, CC, CP...).
 - Texto plano: párrafos separados por una línea en blanco; sin markdown.
-Responde SOLO con un objeto JSON: {"title": str, "body": str}."""
+Formato de la respuesta: la primera línea es "TÍTULO: <título o asunto>"; después una línea en
+blanco y el texto completo. Nada más."""
 
 KIND_INSTRUCTIONS = {
     "escrito": "Redacta un escrito procesal dirigido al juzgado indicado, con encabezamiento (AL JUZGADO…), "
@@ -52,12 +55,32 @@ class ModelDraft(BaseModel):
     title: str
     body: str
 
-    @field_validator("title", "body")
-    @classmethod
-    def not_blank(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("empty")
-        return value.strip()
+
+TITLE_LINE = re.compile(r"^\W*(t[íi]tulo|asunto)\W*:\W*(.+?)\W*$", re.IGNORECASE)
+
+
+def parse_draft(raw: str, purpose: str) -> ModelDraft | None:
+    """Accepts the shapes models actually return: a "TÍTULO:" line, an "ASUNTO:" line, JSON
+    (bare or in a code fence) or plain text without a title. Only an empty body fails."""
+    text = raw.strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1).strip()
+    if text.startswith("{"):
+        try:
+            data = json.loads(text)
+            title, body = str(data.get("title", "")).strip(), str(data.get("body", "")).strip()
+            return ModelDraft(title=title or f"Borrador: {purpose}", body=body) if body else None
+        except (json.JSONDecodeError, AttributeError):
+            pass  # not valid JSON: treat it as text
+    lines = text.splitlines()
+    title = f"Borrador: {purpose}"
+    if lines:
+        match = TITLE_LINE.match(lines[0].strip())
+        if match:
+            title, lines = match.group(2).strip(), lines[1:]
+    body = "\n".join(lines).strip()
+    return ModelDraft(title=title, body=body) if body else None
 
 
 def _facts(db: Db, matter_id: str, request: DraftRequest) -> tuple[str, list[str]]:
@@ -148,10 +171,14 @@ def draft(db: Db, llm: LLM, boe: BoeClient, matter_id: str, request: DraftReques
     system = f"{COMMON}\n\n{KIND_INSTRUCTIONS[request.kind]}"
     user = f"Finalidad: {request.purpose}\n\nDatos del expediente:\n{facts}"
     try:
-        result = ModelDraft.model_validate(llm.complete_json(system, user))
-    except (LLMError, ValidationError) as error:
+        raw = llm.complete_text(system, user, max_tokens=2500)
+    except LLMError as error:
         logger.warning("AI drafting failed for matter %s: %s", matter_id, str(error)[:300])
         raise DraftingFailed("AI drafting failed") from None
+    result = parse_draft(raw, request.purpose)
+    if result is None:
+        logger.warning("AI drafting failed for matter %s: empty draft (%d chars)", matter_id, len(raw))
+        raise DraftingFailed("AI drafting failed")
 
     citations, warnings = _verify_citations(boe, result.body)
     return Draft(kind=request.kind, title=result.title, body=result.body, citations=citations, warnings=warnings)

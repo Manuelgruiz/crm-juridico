@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_model: str = ""
     llm_api_key: str = ""
+    # Optional: a second model with its own quota, used when the main one is rate limited.
+    llm_fallback_model: str = ""
+    # Optional: "low" | "medium" | "high" for reasoning models (gpt-oss); fewer tokens per call.
+    llm_reasoning_effort: str = ""
     cors_origins: list[str] = ["http://localhost:3000"]
 
     @property

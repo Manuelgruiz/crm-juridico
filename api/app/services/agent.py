@@ -37,7 +37,7 @@ from app.services.deadlines_calc import calculate_deadline
 from app.services.legal_sources import BoeClient
 
 MAX_STEPS = 6
-MAX_TOOL_RESULT_CHARS = 8000
+MAX_TOOL_RESULT_CHARS = 6000
 GAVE_UP = "No he podido completar la petición en los pasos permitidos. Prueba a concretarla un poco más."
 
 
@@ -403,7 +403,7 @@ def chat(db: Db, llm: LLM, boe: BoeClient, request: AgentChatRequest) -> AgentCh
 
     for _ in range(MAX_STEPS):
         try:
-            message = llm.chat(conversation, TOOLS)
+            message = llm.chat(conversation, TOOLS, max_tokens=1500)
         except LLMError:
             raise AssistantFailed("AI assistant failed") from None
         if not message.tool_calls:

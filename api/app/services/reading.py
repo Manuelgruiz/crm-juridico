@@ -23,7 +23,7 @@ from app.services.documents import get_document
 from app.services.legal_sources import find_citations
 from app.storage import Storage
 
-MAX_TEXT_CHARS = 30_000
+MAX_TEXT_CHARS = 12_000  # ~3k tokens: fits a free tier's per-minute budget
 
 logger = logging.getLogger(__name__)
 
@@ -152,7 +152,7 @@ def read_document(db: Db, storage: Storage, llm: LLM, document_id: str) -> Readi
 
     dates = detect_dates(text)
     try:
-        raw = llm.complete_json(SYSTEM_PROMPT, build_prompt(document.name, text, dates))
+        raw = llm.complete_json(SYSTEM_PROMPT, build_prompt(document.name, text, dates), max_tokens=1500)
         reading = DocumentReading.model_validate(raw)
     except (LLMError, ValidationError) as error:
         # Log the failure kind only; never the document text.

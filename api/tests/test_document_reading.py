@@ -28,7 +28,7 @@ class FakeLLM:
         self.reply = reply
         self.prompts: list[str] = []
 
-    def complete_json(self, system: str, user: str) -> dict:
+    def complete_json(self, system: str, user: str, **kwargs) -> dict:
         self.prompts.append(user)
         if isinstance(self.reply, Exception):
             raise self.reply

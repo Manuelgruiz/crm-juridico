@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from app.auth import CurrentUser, get_current_user
 from app.config import get_settings
 from app.errors import DomainError
+from app.llm import AIRateLimited
 from app.routers import agent, crm, deadlines, documents, drafts, legal_sources
 
 app = FastAPI(title="CRM jurídico API", version="0.1.0")
@@ -15,6 +16,12 @@ app = FastAPI(title="CRM jurídico API", version="0.1.0")
 
 @app.exception_handler(DomainError)
 def domain_error(_: Request, error: DomainError) -> JSONResponse:
+    if isinstance(error, AIRateLimited):
+        return JSONResponse(
+            status_code=429,
+            content={"detail": error.detail, "retry_after": error.retry_after},
+            headers={"Retry-After": str(error.retry_after)},
+        )
     return JSONResponse(status_code=error.status_code, content={"detail": error.detail})
 
 
