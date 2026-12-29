@@ -80,7 +80,7 @@ def test_draft_uses_the_matter_data_and_returns_the_model_text(case):
     prompt = llm.prompts[0]
     for fact in (matter["reference"], "Juzgado de Primera Instancia nº 12 de Sevilla", "1033/2026",
                  "Promociones Aljarafe SL", client["full_name"], "B11111111",
-                 "Impugnar la oposición al monitorio", "Impugnar la oposición", "2027-01-04"):
+                 "Impugnar la oposición al monitorio", "Impugnar la oposición", "4 de enero de 2027"):
         assert fact in prompt, fact
     assert "[FIRMA]" in llm.systems[0]
 
@@ -224,7 +224,8 @@ def test_the_model_gets_facts_and_is_told_not_to_infer_procedural_events(case, s
     # Without a selected document: pending deadlines and the matter's document summaries are facts.
     _, llm = draft({"kind": "correo_cliente", "purpose": "Explicar al cliente en qué punto está su asunto"})
     prompt, system = llm.prompts[0], llm.systems[0]
-    assert "Impugnar la oposición" in prompt and "2027-01-04" in prompt          # pending deadline
+    assert "Impugnar la oposición" in prompt and "4 de enero de 2027" in prompt  # pending deadline, in Spanish
+    assert "2027-01-04" not in prompt
     assert "Se da traslado de la oposición del deudor" in prompt                  # document summary
     for rule in ("No deduzcas", "pagos", "vistas", "prevalece el documento"):
         assert rule in system, rule
@@ -233,7 +234,7 @@ def test_the_model_gets_facts_and_is_told_not_to_infer_procedural_events(case, s
     _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio",
                     "document_id": "dddddddd-0000-0000-0000-000000000002"})
     prompt = llm.prompts[0]
-    for fact in ("Diligencia de ordenación", "2026-12-15", "Notificación por LexNET", "10 días hábiles"):
+    for fact in ("Diligencia de ordenación", "15 de diciembre de 2026", "Notificación por LexNET", "10 días hábiles"):
         assert fact in prompt, fact
 
 
@@ -243,7 +244,7 @@ def test_monitorio_opposition_gets_the_right_procedural_request(case, api):
         "description": "Presentado procedimiento monitorio; la deudora se ha opuesto."})
     _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio"})
     system = llm.systems[0]
-    for rule in ("art. 818", "Juicio que corresponde", "costas"):
+    for rule in ("art. 818", "Tras la oposición, el asunto continúa por", "costas"):
         assert rule in system, rule
     assert "No pidas la nulidad de la oposición" in system
 
@@ -260,12 +261,13 @@ def test_trial_type_is_given_as_a_fact_computed_by_code(case):
         "description": "Facturas pendientes por 48.300 € de la obra. Presentado procedimiento monitorio; "
                        "la deudora se ha opuesto."})
     _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio"})
-    assert "Juicio que corresponde tras la oposición: juicio ordinario (cuantía 48.300 €)" in llm.prompts[0]
+    assert "Tras la oposición, el asunto continúa por juicio ordinario (cuantía 48.300 €)" in llm.prompts[0]
     assert "No compares cuantías" in llm.systems[0]
+    assert "no lo atribuyas a ningún documento" in llm.systems[0]
 
 
 def test_unknown_amount_leaves_a_placeholder(case):
     a, _, matter, _, draft = case
     a.patch(f"/api/matters/{matter['id']}", json={"description": "Procedimiento monitorio con oposición."})
     _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio"})
-    assert "Juicio que corresponde tras la oposición: [JUICIO QUE CORRESPONDA]" in llm.prompts[0]
+    assert "Tras la oposición, el asunto continúa por [JUICIO QUE CORRESPONDA]" in llm.prompts[0]

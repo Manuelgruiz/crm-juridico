@@ -8,6 +8,7 @@ draft and decides whether to save it.
 import json
 import logging
 import re
+from datetime import date
 
 from pydantic import BaseModel
 
@@ -29,6 +30,7 @@ Reglas:
 - Si un documento y la descripción del expediente se contradicen, prevalece el documento (es más
   reciente y oficial).
 - Si dudas de un hecho, no lo afirmes: déjalo como hueco entre corchetes.
+- Escribe las fechas como en un escrito: "4 de enero de 2027".
 - Donde falte un dato, deja un hueco entre corchetes: [FIRMA], [NÚMERO DE COLEGIADO], [FECHA],
   [IMPORTE], [DOMICILIO]...
 - No calcules fechas: usa solo las que aparecen en los datos.
@@ -50,11 +52,27 @@ KIND_INSTRUCTIONS = {
 
 # Procedure-specific guardrails, added only when the matter or the purpose is about them.
 MONITORIO_RULE = """Procedimiento monitorio con oposición (art. 818 LEC): tras la oposición del deudor el asunto
-continúa por otro juicio. Usa EXACTAMENTE el dato "Juicio que corresponde tras la oposición" de los
-datos; si es un hueco, déjalo como hueco. No compares cuantías ni decidas tú el tipo de juicio.
+continúa por otro juicio. Usa EXACTAMENTE el tipo de juicio del dato
+"Tras la oposición, el asunto continúa por…"; si es un hueco, déjalo como hueco. No compares cuantías ni decidas tú el tipo de juicio.
+Es una consecuencia legal de la cuantía: no lo atribuyas a ningún documento.
 En el SUPLICA pide que se tenga por impugnada la oposición, que se continúe por ese juicio y la
 condena en costas a la contraria. No pidas la nulidad de la oposición ni la ejecución del
 requerimiento: tras una oposición no procede despachar ejecución."""
+
+
+MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+          "octubre", "noviembre", "diciembre")
+
+
+def spanish_date(value: date | str | None) -> str:
+    """'4 de enero de 2027': the form a legal text uses (the model copies what it is given)."""
+    if not value:
+        return "[FECHA]"
+    try:
+        day = value if isinstance(value, date) else date.fromisoformat(str(value))
+    except ValueError:
+        return str(value)
+    return f"{day.day} de {MONTHS[day.month - 1]} de {day.year}"
 
 
 class DraftingFailed(DomainError):
@@ -114,12 +132,12 @@ def _facts(db: Db, matter_id: str, request: DraftRequest) -> tuple[str, list[str
             raise NotFound("Deadline not found") from None
         if deadline.matter_id != matter.id:
             raise NotFound("Deadline not found")
-        lines.append(f"Plazo relacionado: {deadline.title}, vence el {deadline.due_on.isoformat()}")
+        lines.append(f"Plazo relacionado: {deadline.title}, vence el {spanish_date(deadline.due_on)}")
 
     pending = deadlines.list_deadlines(db, matter_id=matter.id, status="pending", limit=10)
     if pending:
         lines.append("Plazos pendientes del expediente:")
-        lines += [f"- {d.title}: vence el {d.due_on.isoformat()}" for d in pending]
+        lines += [f"- {d.title}: vence el {spanish_date(d.due_on)}" for d in pending]
 
     if request.document_id:
         try:
@@ -149,13 +167,13 @@ def _reading_facts(reading: dict | None) -> list[str]:
     if reading.get("summary"):
         facts.append(f"  Resumen: {reading['summary']}")
     for key_date in reading.get("key_dates") or []:
-        facts.append(f"  Fecha: {key_date.get('date')} — {key_date.get('description')}")
+        facts.append(f"  Fecha: {spanish_date(key_date.get('date'))} — {key_date.get('description')}")
     deadline = reading.get("deadline")
     if deadline:
         units = {"business_days": "días hábiles", "months": "meses", "years": "años"}
         facts.append(
             f"  Plazo que concede: {deadline.get('title')}, {deadline.get('amount')} "
-            f"{units.get(deadline.get('unit'), deadline.get('unit'))} desde {deadline.get('notified_on')}"
+            f"{units.get(deadline.get('unit'), deadline.get('unit'))} desde el {spanish_date(deadline.get('notified_on'))}"
         )
     return facts
 
@@ -184,7 +202,7 @@ def draft(db: Db, llm: LLM, boe: BoeClient, matter_id: str, request: DraftReques
         # The trial type is decided here, from the amount written in the facts, never by the model.
         amount = claimed_amount(facts)
         trial = trial_after_opposition(amount)
-        facts += "\nJuicio que corresponde tras la oposición: " + (
+        facts += "\nTras la oposición, el asunto continúa por " + (
             f"{trial} (cuantía {format_euros(amount)})" if trial else "[JUICIO QUE CORRESPONDA]"
         )
     user = f"Finalidad: {request.purpose}\n\nDatos del expediente:\n{facts}"
