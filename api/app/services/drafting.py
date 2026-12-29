@@ -20,7 +20,12 @@ logger = logging.getLogger(__name__)
 
 COMMON = """Eres un abogado español que redacta para un despacho. Escribe en español jurídico claro y correcto.
 Reglas:
-- Usa SOLO los datos del expediente que se te dan. No inventes hechos, fechas, importes ni nombres.
+- Usa SOLO los hechos que aparecen en los datos. No inventes hechos, fechas, importes ni nombres.
+- No deduzcas el estado del procedimiento: no afirmes pagos, oposiciones, vistas, audiencias,
+  sentencias ni fases que no estén escritos literalmente en los datos.
+- Si un documento y la descripción del expediente se contradicen, prevalece el documento (es más
+  reciente y oficial).
+- Si dudas de un hecho, no lo afirmes: déjalo como hueco entre corchetes.
 - Donde falte un dato, deja un hueco entre corchetes: [FIRMA], [NÚMERO DE COLEGIADO], [FECHA],
   [IMPORTE], [DOMICILIO]...
 - No calcules fechas: usa solo las que aparecen en los datos.
@@ -78,6 +83,11 @@ def _facts(db: Db, matter_id: str, request: DraftRequest) -> tuple[str, list[str
             raise NotFound("Deadline not found")
         lines.append(f"Plazo relacionado: {deadline.title}, vence el {deadline.due_on.isoformat()}")
 
+    pending = deadlines.list_deadlines(db, matter_id=matter.id, status="pending", limit=10)
+    if pending:
+        lines.append("Plazos pendientes del expediente:")
+        lines += [f"- {d.title}: vence el {d.due_on.isoformat()}" for d in pending]
+
     if request.document_id:
         try:
             document = documents.get_document(db, request.document_id)
@@ -85,10 +95,36 @@ def _facts(db: Db, matter_id: str, request: DraftRequest) -> tuple[str, list[str
             raise NotFound("Document not found") from None
         if document.matter_id not in (None, matter.id) or document.client_id != matter.client_id:
             raise NotFound("Document not found")
-        summary = (document.ai_reading or {}).get("summary")
-        lines.append(f"Documento de referencia: {document.name}" + (f". Resumen: {summary}" if summary else ""))
+        lines.append(f"Documento de referencia (prevalece sobre la descripción): {document.name}")
+        lines += _reading_facts(document.ai_reading)
+    else:
+        read = [d for d in documents.list_documents(db, matter_id=matter.id, limit=5) if d.ai_reading]
+        if read:
+            lines.append("Documentos del expediente (prevalecen sobre la descripción):")
+            lines += [f"- {d.name}: {(d.ai_reading or {}).get('summary', '')}" for d in read]
 
     return "\n".join(lines), lines
+
+
+def _reading_facts(reading: dict | None) -> list[str]:
+    """The stored AI reading of a document, as plain facts for the prompt."""
+    if not reading:
+        return ["  (sin lectura con IA: usa solo su nombre)"]
+    facts = []
+    if reading.get("document_type"):
+        facts.append(f"  Tipo: {reading['document_type']}")
+    if reading.get("summary"):
+        facts.append(f"  Resumen: {reading['summary']}")
+    for key_date in reading.get("key_dates") or []:
+        facts.append(f"  Fecha: {key_date.get('date')} — {key_date.get('description')}")
+    deadline = reading.get("deadline")
+    if deadline:
+        units = {"business_days": "días hábiles", "months": "meses", "years": "años"}
+        facts.append(
+            f"  Plazo que concede: {deadline.get('title')}, {deadline.get('amount')} "
+            f"{units.get(deadline.get('unit'), deadline.get('unit'))} desde {deadline.get('notified_on')}"
+        )
+    return facts
 
 
 def _verify_citations(boe: BoeClient, body: str) -> tuple[list[LegalReference], list[str]]:

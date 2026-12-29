@@ -194,3 +194,40 @@ def test_no_provider_is_a_503(api):
     response = a.post(f"/api/matters/{matter['id']}/drafts", json={"kind": "escrito", "purpose": "Impugnar"})
     assert response.status_code == 503
     assert response.json() == {"detail": "AI provider is not configured"}
+
+
+def test_the_model_gets_facts_and_is_told_not_to_infer_procedural_events(case, seeded_db):
+    import json
+
+    import psycopg
+
+    a, client, matter, deadline, draft = case
+    reading = {
+        "document_type": "Diligencia de ordenación",
+        "summary": "Se da traslado de la oposición del deudor para impugnarla en diez días.",
+        "key_dates": [{"date": "2026-12-15", "description": "Notificación por LexNET"}],
+        "deadline": {"title": "Impugnar la oposición", "notified_on": "2026-12-15", "amount": 10,
+                     "unit": "business_days"},
+    }
+    with psycopg.connect(seeded_db, autocommit=True) as conn:
+        conn.execute(
+            "insert into public.documents (id, firm_id, client_id, matter_id, name, storage_path, mime_type, "
+            "size_bytes, ai_reading) values ('dddddddd-0000-0000-0000-000000000002', %s, %s, %s, 'traslado.pdf', "
+            "'x/dddddddd-0000-0000-0000-000000000002/traslado.pdf', 'application/pdf', 10, %s)",
+            ("aaaaaaaa-1111-0000-0000-000000000000", client["id"], matter["id"], json.dumps(reading)),
+        )
+
+    # Without a selected document: pending deadlines and the matter's document summaries are facts.
+    _, llm = draft({"kind": "correo_cliente", "purpose": "Explicar al cliente en qué punto está su asunto"})
+    prompt, system = llm.prompts[0], llm.systems[0]
+    assert "Impugnar la oposición" in prompt and "2027-01-04" in prompt          # pending deadline
+    assert "Se da traslado de la oposición del deudor" in prompt                  # document summary
+    for rule in ("No deduzcas", "pagos", "vistas", "prevalece el documento"):
+        assert rule in system, rule
+
+    # With the document selected, its full reading is given.
+    _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio",
+                    "document_id": "dddddddd-0000-0000-0000-000000000002"})
+    prompt = llm.prompts[0]
+    for fact in ("Diligencia de ordenación", "2026-12-15", "Notificación por LexNET", "10 días hábiles"):
+        assert fact in prompt, fact
