@@ -7,7 +7,7 @@
 ![IA](https://img.shields.io/badge/IA-gpt--oss--20b-6E56CF)
 
 Clientes, expedientes, documentos y plazos de un despacho, con una IA que **lee notificaciones,
-propone plazos y cita el BOE**. Prueba técnica para Derecho Virtual · datos ficticios.
+propone plazos, redacta borradores y cita el BOE**. Prueba técnica para Derecho Virtual · datos ficticios.
 
 | 🌐 [**Abrir la demo**](https://crm-juridico-web-gold.vercel.app) | 🔑 Usuario y contraseña de prueba: en el correo de entrega |
 |---|---|
@@ -21,6 +21,8 @@ propone plazos y cita el BOE**. Prueba técnica para Derecho Virtual · datos fi
 | 📄 **Lectura con IA** | Resume una notificación, detecta partes y leyes citadas, **propone el plazo** |
 | 📜 **Fuente oficial** | El artículo citado, con su texto vigente del BOE, al lado |
 | 💬 **Asistente** | Pregúntale por plazos, expedientes o normas; **propone, tú confirmas** |
+| ✍️ **Redacción** | Borradores de escritos y correos con los datos del expediente; citas comprobadas en el BOE |
+| 🧾 **Trazabilidad** | Historial de lo que propuso la IA en cada expediente y quién lo confirmó |
 
 ## 🧭 La IA propone, el código decide
 
@@ -101,13 +103,13 @@ Lo he diseñado y desarrollado yo, usando la IA como herramienta de trabajo, igu
   que guía todo el proyecto: *la IA propone, el código decide y el abogado confirma*.
 - **Desarrollo asistido por IA.** Me apoyé en agentes de Claude para acelerar la escritura de código,
   repartiendo el trabajo entre API e interfaz sobre un contrato que definí y revisé en cada cambio.
-- **Calidad antes que velocidad.** Especificación previa y tests primero: 112 en la API, 59 unitarios y
-  24 end-to-end (escritorio y móvil) en la web, con CI en cada push. Detectaron fallos reales antes de
+- **Calidad antes que velocidad.** Especificación previa y tests primero: 129 en la API, 61 unitarios y
+  26 end-to-end (escritorio y móvil) en la web, con CI en cada push. Detectaron fallos reales antes de
   llegar a la demo, y cada entrega la validé también a mano en el navegador.
 - **Seguridad desde el principio.** Claves fuera del repositorio, datos de cada despacho aislados con
   RLS, cabeceras de seguridad y enlaces a documentos que caducan en 5 minutos.
 
-## 🧪 Pruébalo en 3 minutos
+## 🧪 Pruébalo en 5 minutos
 
 1. **Busca un cliente:** en *Clientes*, escribe `navarro` (sin tilde ni mayúsculas).
 2. **Abre un expediente:** sus documentos, plazos e historial del asistente, en una sola pantalla.
@@ -115,6 +117,8 @@ Lo he diseñado y desarrollado yo, usando la IA como herramienta de trabajo, igu
    **Leer con IA**. Verás el plazo propuesto y el artículo de la LEC con su texto del BOE.
 4. **Pregunta al asistente:** «¿Qué plazos tengo pendientes esta semana?», o pídele que te prepare un
    plazo y confírmalo.
+5. **Redacta un escrito:** en el expediente, *Redactar escrito* → «Impugnar la oposición al monitorio».
+   Revisa el borrador y guárdalo en el expediente con un clic.
 
 ## 🚀 En local
 
