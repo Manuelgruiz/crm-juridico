@@ -13,7 +13,7 @@ export function DocumentList({
     <ul className="divide-y divide-ink-200">
       {documents.map((d) => (
         <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 basis-48">
             <p className="truncate font-semibold">
               <Link href={`/documentos/${d.id}`} className="text-ink-900 hover:text-gold-link hover:underline">
                 {d.name}

@@ -53,7 +53,7 @@ async function DocumentsContent({ searchParams }: { searchParams: Search }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <SearchBar label="Buscar documentos" placeholder="Busca por nombre de documento o cliente" defaultValue={q}>
           {clientId && <input type="hidden" name="client_id" value={clientId} />}
           {matterId && <input type="hidden" name="matter_id" value={matterId} />}
