@@ -6,6 +6,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Seconds to wait, when the API is rate limited (429). */
+    public retryAfter?: number,
   ) {
     super(message);
   }
@@ -30,7 +32,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     const body = await response.json().catch(() => ({}));
     // FastAPI returns a string detail for handled errors and a list for 422 validation errors.
     const detail = typeof body.detail === "string" ? body.detail : response.statusText;
-    throw new ApiError(response.status, detail);
+    const retryAfter = Number(body.retry_after ?? response.headers.get("Retry-After"));
+    throw new ApiError(response.status, detail, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
   }
   return response.json() as Promise<T>;
 }
@@ -63,5 +66,9 @@ export function describeApiError(error: unknown): string {
   if (error.status === 401) return "Tu sesión ha caducado. Vuelve a entrar.";
   if (error.status === 422) return "Revisa los datos del formulario.";
   if (error.status === 503) return "La IA no está configurada en este entorno.";
+  if (error.status === 429) {
+    const wait = error.retryAfter ? `Vuelve a intentarlo en ${Math.ceil(error.retryAfter)} s.` : "Espera unos segundos y vuelve a intentarlo.";
+    return `La IA gratuita ha llegado a su límite de uso por minuto. ${wait}`;
+  }
   return `No se pudo completar la operación (error ${error.status}).`;
 }

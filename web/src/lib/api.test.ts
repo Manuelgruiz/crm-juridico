@@ -20,6 +20,15 @@ describe("describeApiError", () => {
     );
   });
 
+  it("explains the free AI's per-minute limit instead of a generic failure", () => {
+    expect(describeApiError(new ApiError(429, "AI rate limited", 34))).toBe(
+      "La IA gratuita ha llegado a su límite de uso por minuto. Vuelve a intentarlo en 34 s.",
+    );
+    expect(describeApiError(new ApiError(429, "AI rate limited"))).toBe(
+      "La IA gratuita ha llegado a su límite de uso por minuto. Espera unos segundos y vuelve a intentarlo.",
+    );
+  });
+
   it("explains network failures", () => {
     expect(describeApiError(new TypeError("fetch failed"))).toBe(
       "No se puede contactar con el servidor. Inténtalo de nuevo.",
