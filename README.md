@@ -103,8 +103,8 @@ Lo he diseñado y desarrollado yo, usando la IA como herramienta de trabajo, igu
   que guía todo el proyecto: *la IA propone, el código decide y el abogado confirma*.
 - **Desarrollo asistido por IA.** Me apoyé en agentes de Claude para acelerar la escritura de código,
   repartiendo el trabajo entre API e interfaz sobre un contrato que definí y revisé en cada cambio.
-- **Calidad antes que velocidad.** Especificación previa y tests primero: 129 en la API, 61 unitarios y
-  26 end-to-end (escritorio y móvil) en la web, con CI en cada push. Detectaron fallos reales antes de
+- **Calidad antes que velocidad.** Especificación previa y tests primero: 129 en la API, 62 unitarios y
+  28 end-to-end (escritorio y móvil) en la web, con CI en cada push. Detectaron fallos reales antes de
   llegar a la demo, y cada entrega la validé también a mano en el navegador.
 - **Seguridad desde el principio.** Claves fuera del repositorio, datos de cada despacho aislados con
   RLS, cabeceras de seguridad y enlaces a documentos que caducan en 5 minutos.
