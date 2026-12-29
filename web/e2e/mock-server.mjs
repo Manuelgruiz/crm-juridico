@@ -115,6 +115,20 @@ const server = createServer(async (req, res) => {
     if (req.method === "PATCH") Object.assign(x, body, { updated_at: now() });
     return send(res, 200, x);
   }
+  if (p === "/api/agent/chat" && req.method === "POST") {
+    const proposal = { id: randomUUID(), tool: "create_deadline", arguments: {}, status: "proposed", summary: "Crear «Preparar la prueba documental» con vencimiento 12/01/2027 en 2027/0001", matter_id: body.matter_id ?? null, proposal_id: null, result: null, created_at: now(), user_id: user.id, user_name: "Lucía Martín" };
+    agentActions.push(proposal);
+    return send(res, 200, { reply: "Te dejo **preparado** el plazo. Confírmalo si es correcto.", proposals: [proposal], trace: [{ tool: "create_deadline", arguments: {}, ok: true }] });
+  }
+  const decision = p.match(/^\/api\/agent\/actions\/([^/]+)\/(confirm|reject)$/);
+  if (decision && req.method === "POST") {
+    const proposal = agentActions.find((a) => a.id === decision[1] && !a.proposal_id);
+    if (!proposal) return send(res, 404, { detail: "Action not found" });
+    if (agentActions.some((a) => a.proposal_id === proposal.id)) return send(res, 409, { detail: "Action already decided" });
+    const row = { ...proposal, id: randomUUID(), proposal_id: proposal.id, status: decision[2] === "confirm" ? "executed" : "rejected", created_at: now(), user_name: "Lucía Martín" };
+    agentActions.push(row);
+    return send(res, 200, row);
+  }
   if (p === "/api/agent/actions") {
     const id = url.searchParams.get("matter_id");
     return send(res, 200, agentActions.filter((a) => !id || a.matter_id === id));

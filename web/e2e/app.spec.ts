@@ -70,7 +70,7 @@ test.describe("signed in", () => {
     const history = page.locator("section, div").filter({ has: page.getByRole("heading", { name: "Historial del asistente" }) }).last();
     await expect(history.getByText("Pendiente de decidir")).toBeVisible();
     await expect(history.getByText("Cambiar el estado de 2027/0001 a «En pausa»")).toBeVisible();
-    await expect(history.getByText(/Confirmado por Lucía Martín el/)).toBeVisible();
+    await expect(history.getByText(/Confirmado por Lucía Martín el/).first()).toBeVisible();
   });
 
   test("drafts a writing from a matter and saves it as a document", async ({ page }) => {
@@ -89,6 +89,29 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Guardar en el expediente" }).click();
     await expect(page.getByText("Guardado en el expediente como «Escrito Impugnar la oposicion al monitorio.txt».")).toBeVisible();
     await expect(page.getByText("Escrito Impugnar la oposicion al monitorio.txt").first()).toBeVisible();
+  });
+
+  test("the assistant history updates as soon as a proposal is made and confirmed", async ({ page }) => {
+    await page.goto("/expedientes");
+    await page.getByRole("link", { name: /Reclamación de cantidad/ }).filter({ visible: true }).first().click();
+    const history = page.locator("div").filter({ has: page.getByRole("heading", { name: "Historial del asistente" }) }).last();
+    const summary = "Crear «Preparar la prueba documental» con vencimiento 12/01/2027 en 2027/0001";
+    await expect(history.getByText(summary)).toHaveCount(0);
+
+    const chat = page.locator('textarea[placeholder^="Escribe"]');
+    await chat.fill("Prepárame el plazo para aportar las facturas originales");
+    await page.getByRole("button", { name: "Enviar" }).click();
+    await expect(page.getByText("Propuesta del asistente")).toBeVisible();
+
+    // The new proposal shows up in the history without reloading, as pending...
+    // Newest first: the entry this test just created is the first match (desktop and phone share the mock).
+    const entry = history.locator("li").filter({ hasText: summary }).first();
+    await expect(entry.getByText("Pendiente de decidir")).toBeVisible();
+
+    // ...and turns into a confirmed decision right after "Confirmar".
+    await page.getByRole("button", { name: "Confirmar" }).click();
+    await expect(page.getByText("Confirmado y guardado.")).toBeVisible();
+    await expect(entry.getByText(/Confirmado por Lucía Martín el/)).toBeVisible();
   });
 
   test("signing out ends the session", async ({ page }) => {
