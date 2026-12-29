@@ -82,7 +82,7 @@ DOCUMENTS = [
     (CLIENT_1, MATTER[1], "Cédula de citación a juicio.pdf", "JUZGADO DE LO SOCIAL Nº 3 DE SEVILLA", [
         f"Procedimiento: Despido 412/{date.today().year}",
         "Demandante: Carmen Navarro Ruiz. Demandada: Distribuciones Sur SA.",
-        f"Se cita a las partes a los actos de conciliación y juicio el día {d(9)} a las 10:30 horas",
+        f"Se cita a las partes a los actos de conciliación y juicio el día {d(22)} a las 10:30 horas",
         "en la Sala de Vistas nº 2 de este Juzgado, con todos los medios de prueba",
         "de que intenten valerse. La incomparecencia injustificada del demandante",
         "supondrá tenerle por desistido de su demanda.",

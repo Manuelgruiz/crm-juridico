@@ -2,7 +2,8 @@
 -- The demo user is created with a placeholder email and an unusable random password; real demo
 -- credentials are never stored in the repository: api/scripts/seed_documents.py sets them from
 -- DEMO_EMAIL / DEMO_PASSWORD.
--- Dates are relative to the day the seed runs so the demo always shows upcoming deadlines,
+-- Dates are relative to the day the seed runs (pending deadlines 11-29 days ahead, so a demo loaded
+-- today still shows upcoming deadlines about three weeks later),
 -- and are moved to business days (no weekends, fixed national holidays, 24/31 Dec or August).
 -- Movable feasts (Easter) are not handled here: avoid seeding during Holy Week.
 
@@ -64,11 +65,11 @@ begin
     ('a0000000-0000-4000-8000-000000000008', firm, 'c0000000-0000-4000-8000-000000000007', yr || '/0008', 'Defensa por delito leve de hurto', 'penal', 'open', 'Juzgado de Instrucción nº 5 de Sevilla', 'DL 77/' || yr, null, 'Juicio por delito leve. La clienta niega los hechos; hay grabación de cámaras.', current_date - 8);
 
   insert into public.deadlines (firm_id, client_id, matter_id, kind, title, due_on, notified_on, business_days, status, created_by) values
-    (firm, 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'hearing', 'Acto de conciliación y juicio', pg_temp.business_day(current_date + 9), null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'task', 'Preparar prueba documental (nóminas y evaluaciones)', pg_temp.business_day(current_date + 4), null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'procedural', 'Contestar a la oposición al monitorio', pg_temp.business_day(current_date + 6), current_date - 8, 10, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'task', 'Firmar convenio regulador con ambos cónyuges', pg_temp.business_day(current_date + 2), null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000006', 'task', 'Pedir certificado de antecedentes penales', pg_temp.business_day(current_date + 12), null, null, 'pending', demo_user),
-    (firm, 'c0000000-0000-4000-8000-000000000007', 'a0000000-0000-4000-8000-000000000008', 'hearing', 'Juicio por delito leve', pg_temp.business_day(current_date + 15), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'hearing', 'Acto de conciliación y juicio', pg_temp.business_day(current_date + 22), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'task', 'Preparar prueba documental (nóminas y evaluaciones)', pg_temp.business_day(current_date + 14), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'procedural', 'Contestar a la oposición al monitorio', pg_temp.business_day(current_date + 18), current_date - 8, 10, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'task', 'Firmar convenio regulador con ambos cónyuges', pg_temp.business_day(current_date + 11), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000006', 'task', 'Pedir certificado de antecedentes penales', pg_temp.business_day(current_date + 25), null, null, 'pending', demo_user),
+    (firm, 'c0000000-0000-4000-8000-000000000007', 'a0000000-0000-4000-8000-000000000008', 'hearing', 'Juicio por delito leve', pg_temp.business_day(current_date + 29), null, null, 'pending', demo_user),
     (firm, 'c0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005', 'task', 'Solicitar certificado de últimas voluntades', pg_temp.business_day(current_date - 3), null, null, 'done', demo_user);
 end $$;
