@@ -17,6 +17,7 @@ from app.llm import LLM, LLMError
 from app.schemas import Draft, DraftRequest, LegalReference
 from app.services import clients, deadlines, documents, legal_sources, matters
 from app.services.legal_sources import ArticleNotFound, BoeClient, SourceUnavailable
+from app.services.procedure import claimed_amount, format_euros, trial_after_opposition
 
 logger = logging.getLogger(__name__)
 
@@ -49,10 +50,11 @@ KIND_INSTRUCTIONS = {
 
 # Procedure-specific guardrails, added only when the matter or the purpose is about them.
 MONITORIO_RULE = """Procedimiento monitorio con oposición (art. 818 LEC): tras la oposición del deudor el asunto
-continúa por el juicio que corresponda por cuantía (juicio verbal hasta 15.000 €, juicio ordinario por
-encima). En el SUPLICA pide que se tenga por impugnada la oposición, que se continúe por el juicio que
-corresponda y la condena en costas a la contraria. No pidas la nulidad de la oposición ni la ejecución
-del requerimiento: tras una oposición no procede despachar ejecución."""
+continúa por otro juicio. Usa EXACTAMENTE el dato "Juicio que corresponde tras la oposición" de los
+datos; si es un hueco, déjalo como hueco. No compares cuantías ni decidas tú el tipo de juicio.
+En el SUPLICA pide que se tenga por impugnada la oposición, que se continúe por ese juicio y la
+condena en costas a la contraria. No pidas la nulidad de la oposición ni la ejecución del
+requerimiento: tras una oposición no procede despachar ejecución."""
 
 
 class DraftingFailed(DomainError):
@@ -179,6 +181,12 @@ def draft(db: Db, llm: LLM, boe: BoeClient, matter_id: str, request: DraftReques
     system = f"{COMMON}\n\n{KIND_INSTRUCTIONS[request.kind]}"
     if "monitorio" in f"{facts} {request.purpose}".lower():
         system += f"\n\n{MONITORIO_RULE}"
+        # The trial type is decided here, from the amount written in the facts, never by the model.
+        amount = claimed_amount(facts)
+        trial = trial_after_opposition(amount)
+        facts += "\nJuicio que corresponde tras la oposición: " + (
+            f"{trial} (cuantía {format_euros(amount)})" if trial else "[JUICIO QUE CORRESPONDA]"
+        )
     user = f"Finalidad: {request.purpose}\n\nDatos del expediente:\n{facts}"
     try:
         raw = llm.complete_text(system, user, max_tokens=2500)

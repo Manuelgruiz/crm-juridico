@@ -243,7 +243,7 @@ def test_monitorio_opposition_gets_the_right_procedural_request(case, api):
         "description": "Presentado procedimiento monitorio; la deudora se ha opuesto."})
     _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio"})
     system = llm.systems[0]
-    for rule in ("art. 818", "juicio verbal", "juicio ordinario", "15.000", "costas"):
+    for rule in ("art. 818", "Juicio que corresponde", "costas"):
         assert rule in system, rule
     assert "No pidas la nulidad de la oposición" in system
 
@@ -252,3 +252,20 @@ def test_monitorio_rule_is_not_added_to_unrelated_matters(case):
     *_, draft = case
     _, llm = draft({"kind": "escrito", "purpose": "Solicitar la suspensión de la vista"})
     assert "art. 818" not in llm.systems[0]
+
+
+def test_trial_type_is_given_as_a_fact_computed_by_code(case):
+    a, _, matter, _, draft = case
+    a.patch(f"/api/matters/{matter['id']}", json={
+        "description": "Facturas pendientes por 48.300 € de la obra. Presentado procedimiento monitorio; "
+                       "la deudora se ha opuesto."})
+    _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio"})
+    assert "Juicio que corresponde tras la oposición: juicio ordinario (cuantía 48.300 €)" in llm.prompts[0]
+    assert "No compares cuantías" in llm.systems[0]
+
+
+def test_unknown_amount_leaves_a_placeholder(case):
+    a, _, matter, _, draft = case
+    a.patch(f"/api/matters/{matter['id']}", json={"description": "Procedimiento monitorio con oposición."})
+    _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio"})
+    assert "Juicio que corresponde tras la oposición: [JUICIO QUE CORRESPONDA]" in llm.prompts[0]
