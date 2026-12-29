@@ -92,25 +92,29 @@ erDiagram
 ```
 </details>
 
-## 🤖 Hecho con IA
+## 🛠️ Cómo lo he desarrollado
 
-```mermaid
-flowchart LR
-    M(["🧑‍💻 Manuel<br/>producto · arquitectura · criterio"]) --> S["📋 Especificación<br/>+ tests"]
-    S --> B["🤖 Agente backend<br/>API · datos · IA"]
-    S --> F["🤖 Agente interfaz<br/>web · UX"]
-    B <-->|"contrato de API"| F
-    B --> V{"✔ tests · revisión"}
-    F --> V
-    V --> M
-```
+Lo he diseñado y desarrollado yo, usando la IA como herramienta de trabajo, igual que un buen IDE.
 
-- **Dos agentes de Claude trabajando en paralelo**, uno en el backend y otro en la interfaz, que se
-  coordinaban entre ellos con un contrato de API.
-- **Yo puse el rumbo:** producto, arquitectura y decisiones clave (stack 100 % gratuito, IA local por
-  secreto profesional, fuentes del BOE). Validé cada entrega con tests y en el navegador.
-- **Tests primero:** 112 en la API, más el CI de la web. Encontraron fallos reales antes de que llegaran
-  a la demo.
+- **Producto y arquitectura.** Decidí qué construir y qué dejar fuera (pocas funciones que funcionen
+  bien), el stack 100 % gratuito, el aislamiento de cada despacho en la propia base de datos y la regla
+  que guía todo el proyecto: *la IA propone, el código decide y el abogado confirma*.
+- **Desarrollo asistido por IA.** Me apoyé en agentes de Claude para acelerar la escritura de código,
+  repartiendo el trabajo entre API e interfaz sobre un contrato que definí y revisé en cada cambio.
+- **Calidad antes que velocidad.** Especificación previa y tests primero: 112 en la API, 59 unitarios y
+  24 end-to-end (escritorio y móvil) en la web, con CI en cada push. Detectaron fallos reales antes de
+  llegar a la demo, y cada entrega la validé también a mano en el navegador.
+- **Seguridad desde el principio.** Claves fuera del repositorio, datos de cada despacho aislados con
+  RLS, cabeceras de seguridad y enlaces a documentos que caducan en 5 minutos.
+
+## 🧪 Pruébalo en 3 minutos
+
+1. **Busca un cliente:** en *Clientes*, escribe `navarro` (sin tilde ni mayúsculas).
+2. **Abre un expediente:** sus documentos, plazos e historial del asistente, en una sola pantalla.
+3. **Lee un documento con IA:** en *Documentos*, abre la *Diligencia de ordenación* y pulsa
+   **Leer con IA**. Verás el plazo propuesto y el artículo de la LEC con su texto del BOE.
+4. **Pregunta al asistente:** «¿Qué plazos tengo pendientes esta semana?», o pídele que te prepare un
+   plazo y confírmalo.
 
 ## 🚀 En local
 
@@ -124,5 +128,6 @@ Despliegue paso a paso: [`DEPLOY.md`](DEPLOY.md).
 
 ## 🔭 Con más tiempo
 
-OCR para escaneos · festivos autonómicos y locales · jurisprudencia (CENDOJ no tiene API) ·
+Alta de despachos e invitación de abogados por email, con roles (los datos ya están separados por
+despacho) · OCR para escaneos · festivos autonómicos y locales · jurisprudencia (CENDOJ no tiene API) ·
 servidor MCP para usarlo desde Claude o ChatGPT · facturación y portal del cliente.
