@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from app.auth import CurrentUser, get_current_user
 from app.config import get_settings
 from app.errors import DomainError
-from app.routers import agent, crm, deadlines, documents, legal_sources
+from app.routers import agent, crm, deadlines, documents, drafts, legal_sources
 
 app = FastAPI(title="CRM jurídico API", version="0.1.0")
 
@@ -23,6 +23,7 @@ app.include_router(deadlines.router)
 app.include_router(documents.router)
 app.include_router(legal_sources.router)
 app.include_router(agent.router)
+app.include_router(drafts.router)
 
 app.add_middleware(
     CORSMiddleware,

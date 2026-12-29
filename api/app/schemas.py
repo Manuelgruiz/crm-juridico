@@ -274,3 +274,21 @@ class AgentChatResponse(BaseModel):
     reply: str
     proposals: list[AgentAction]
     trace: list[AgentTraceStep]
+
+
+# Drafts ------------------------------------------------------------------------
+
+
+class DraftRequest(Strict):
+    kind: Literal["escrito", "correo_cliente", "correo_contraria"]
+    purpose: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+    deadline_id: str | None = None
+    document_id: str | None = None
+
+
+class Draft(BaseModel):
+    kind: str
+    title: str
+    body: str
+    citations: list[LegalReference]
+    warnings: list[str]
