@@ -235,3 +235,20 @@ def test_the_model_gets_facts_and_is_told_not_to_infer_procedural_events(case, s
     prompt = llm.prompts[0]
     for fact in ("Diligencia de ordenación", "2026-12-15", "Notificación por LexNET", "10 días hábiles"):
         assert fact in prompt, fact
+
+
+def test_monitorio_opposition_gets_the_right_procedural_request(case, api):
+    a, client, matter, _, draft = case
+    a.patch(f"/api/matters/{matter['id']}", json={
+        "description": "Presentado procedimiento monitorio; la deudora se ha opuesto."})
+    _, llm = draft({"kind": "escrito", "purpose": "Impugnar la oposición al monitorio"})
+    system = llm.systems[0]
+    for rule in ("art. 818", "juicio verbal", "juicio ordinario", "15.000", "costas"):
+        assert rule in system, rule
+    assert "No pidas la nulidad de la oposición" in system
+
+
+def test_monitorio_rule_is_not_added_to_unrelated_matters(case):
+    *_, draft = case
+    _, llm = draft({"kind": "escrito", "purpose": "Solicitar la suspensión de la vista"})
+    assert "art. 818" not in llm.systems[0]
